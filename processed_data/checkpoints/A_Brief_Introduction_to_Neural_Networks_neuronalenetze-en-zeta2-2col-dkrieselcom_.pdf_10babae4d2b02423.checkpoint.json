@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Brief Introduction to Neural Networks (neuronalenetze-en-zeta2-2col-dkrieselcom).pdf",
-  "content_hash": "a1cef985e0ac12e5ff714653b6b25df2cf91389a40b6e2a7cd3fa96fbb2ffffa",
-  "total_chunks": 566,
-  "next_chunk_index": 566,
+  "content_hash": "543325cf89aed51252de2262b341eb1a811df5d9ec0cb4f971fefc503dde15e9",
+  "total_chunks": 457,
+  "next_chunk_index": 457,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

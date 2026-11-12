@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Mathematician's Lament - Paul Lockhart.pdf",
-  "content_hash": "7fd93e94d8373e3cec6785137122f19ed145df60b467549f114dc04d36153fd1",
-  "total_chunks": 92,
-  "next_chunk_index": 92,
+  "content_hash": "47ef955560e862ac62e9b3e37be8a7d076a441699baa9ad9289707d018b3c191",
+  "total_chunks": 74,
+  "next_chunk_index": 74,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

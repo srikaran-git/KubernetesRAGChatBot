@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Practical Minimal Perfect Hashing Method (2005).pdf",
-  "content_hash": "51c74b6a8e8741396e24264fbec7d900a3ccc0d145d6c48375ed20a0dc113c35",
-  "total_chunks": 41,
-  "next_chunk_index": 41,
+  "content_hash": "dee8fc45b7a217d5b8352cecb7bf8b0915cfb767d4ffd1771d8947ce87425655",
+  "total_chunks": 33,
+  "next_chunk_index": 33,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

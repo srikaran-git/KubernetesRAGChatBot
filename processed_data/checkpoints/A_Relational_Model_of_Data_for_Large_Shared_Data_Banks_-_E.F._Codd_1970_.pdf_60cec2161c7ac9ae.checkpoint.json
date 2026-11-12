@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Relational Model of Data for Large Shared Data Banks - E.F. Codd (1970).pdf",
-  "content_hash": "edc4264410c7c0c81438c2be42fc1451d12ef76bfd44d0499066f029e352d600",
-  "total_chunks": 71,
-  "next_chunk_index": 71,
+  "content_hash": "f0b7546bd1bda238da6f2229601bcbd725fcbd8bef904e2f4ddc7901d1f7eb8f",
+  "total_chunks": 57,
+  "next_chunk_index": 57,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

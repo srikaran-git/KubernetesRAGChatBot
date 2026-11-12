@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Brief Introduction to the Standard Annotation Language (SAL) - 2006.pdf",
-  "content_hash": "d1bb134e6c96788f772e267c8e2f5269dbb1d1e698208cfd9aae4e968f2d6602",
-  "total_chunks": 17,
-  "next_chunk_index": 17,
+  "content_hash": "ac09c0c89a7f6b349803a836f1fb35c7ab75fbf8021c90ed6bea47bcad3b9bbc",
+  "total_chunks": 14,
+  "next_chunk_index": 14,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

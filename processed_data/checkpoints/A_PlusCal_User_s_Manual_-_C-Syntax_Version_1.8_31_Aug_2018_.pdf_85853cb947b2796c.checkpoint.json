@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A PlusCal User's Manual - C-Syntax Version 1.8 (31 Aug 2018).pdf",
-  "content_hash": "a3ae48ae07351b5e0ccddbb31877d09fc212cc7144408b2f80f91ebc0b2192c3",
-  "total_chunks": 165,
-  "next_chunk_index": 165,
+  "content_hash": "d4133e9e13639c5d31ea2034c8f07c870364247a0c43ebbe73a0f85e6bc0f579",
+  "total_chunks": 134,
+  "next_chunk_index": 134,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

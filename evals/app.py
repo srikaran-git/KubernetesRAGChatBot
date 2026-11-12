@@ -250,7 +250,7 @@ with tab1:
  
     st.caption(f"✅ {len(rag_rows)} golden RAG samples from 5 enterprise docs")
  
-    with st.expander("View raw golden_dataset.json"):
+    with st.expander("View loaded golden dataset"):
         st.json(golden)
  
  

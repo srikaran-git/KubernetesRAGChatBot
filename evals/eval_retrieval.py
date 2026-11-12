@@ -116,6 +116,16 @@ def metrics(ids, gold, k):
     return recall, precision, mrr
 
 
+def precision_at(ids, gold, k):
+    """Fraction of the first k retrieved chunks that are gold chunks."""
+    return sum(pid in gold for pid in ids[:k]) / k
+
+
+def context_at(ids, gold, k):
+    """Gold-context coverage in the first k chunks (recall@k)."""
+    return len(gold & set(ids[:k])) / len(gold) if gold else 0.0
+
+
 # ---------- optional: your own retriever ----------
 def load_app_func(spec: str):
     mod, fn = spec.split(":")
@@ -163,6 +173,9 @@ def main():
     ap.add_argument("--skip-self-test", action="store_true")
     ap.add_argument("--verbose", action="store_true", help="print per-question ranks")
     a = ap.parse_args()
+    # The fixed @10/@15 metrics below need enough ranked candidates even when
+    # a caller asks for a smaller diagnostic pool.
+    retrieval_limit = max(a.pool, 15)
 
     url, key = os.getenv("QDRANT_CLUSTER_ENDPOINT"), os.getenv("QDRANT_API_KEY")
     if not url or not key:
@@ -192,7 +205,9 @@ def main():
         stages.append("hybrid+rerank")
     if app_fn:
         stages.append("YOUR_APP")
-    totals = {s: [0.0, 0.0, 0.0, 0.0] for s in stages}  # recall@k, prec@k, mrr@k, recall@pool
+    totals = {
+        s: [0.0] * 7 for s in stages
+    }  # recall@k, prec@k, mrr@k, recall@pool, prec@10, prec@15, context@10
     n = 0
 
     print(f"\n== Per-question rank of first gold chunk (pool={a.pool}) ==" if a.verbose else "")
@@ -205,22 +220,25 @@ def main():
         vec, svec = dense_e(q), sparse_e(q)
 
         results = {
-            "dense": dense_search(client, coll, vec, a.pool),
-            "sparse": sparse_search(client, coll, svec, a.pool),
-            "hybrid": hybrid_search(client, coll, vec, svec, a.pool),
+            "dense": dense_search(client, coll, vec, retrieval_limit),
+            "sparse": sparse_search(client, coll, svec, retrieval_limit),
+            "hybrid": hybrid_search(client, coll, vec, svec, retrieval_limit),
         }
         if reranker:
             results["hybrid+rerank"] = reranker(q, results["hybrid"])
         ids_by_stage = {k: [str(p.id) for p in v] for k, v in results.items()}
         if app_fn:
-            ids_by_stage["YOUR_APP"] = [to_id(x) for x in app_fn(q, a.pool)]
+            ids_by_stage["YOUR_APP"] = [to_id(x) for x in app_fn(q, retrieval_limit)]
 
         line = f"  Q{s['id']:<3}"
         for st in stages:
             ids = ids_by_stage[st]
             r, p, m = metrics(ids, gold, a.k)
-            pool_recall = len(gold & set(ids[:a.pool])) / len(gold)
-            for i, v in enumerate((r, p, m, pool_recall)):
+            pool_recall = context_at(ids, gold, a.pool)
+            p10 = precision_at(ids, gold, 10)
+            p15 = precision_at(ids, gold, 15)
+            c10 = context_at(ids, gold, 10)
+            for i, v in enumerate((r, p, m, pool_recall, p10, p15, c10)):
                 totals[st][i] += v
             rk = first_rank(ids, gold)
             line += f" | {st}: {rk if rk else '-':>2}"
@@ -228,16 +246,24 @@ def main():
             print(line)
 
     print(f"\n== Averages over {n} questions (k={a.k}, pool={a.pool}) ==")
-    print(f"{'stage':<15}{'Recall@'+str(a.k):>10}{'Prec@'+str(a.k):>10}{'MRR@'+str(a.k):>10}{'Recall@'+str(a.pool):>11}")
+    print(
+        f"{'stage':<15}{'Recall@'+str(a.k):>10}{'Precision@'+str(a.k):>10}"
+        f"{'MRR@'+str(a.k):>10}{'Recall@'+str(a.pool):>11}"
+        f"{'Precision@10':>10}{'Precision@15':>10}{'Recall@10':>12}"
+    )
     for st in stages:
-        r, p, m, pr = (v / n for v in totals[st])
-        print(f"{st:<15}{r:>10.3f}{p:>10.3f}{m:>10.3f}{pr:>11.3f}")
+        r, p, m, pr, p10, p15, c10 = (v / n for v in totals[st])
+        print(
+            f"{st:<15}{r:>10.3f}{p:>10.3f}{m:>10.3f}{pr:>11.3f}"
+            f"{p10:>10.3f}{p15:>10.3f}{c10:>12.3f}"
+        )
 
     print("\nHow to read it:")
     print("  all stages ~0          -> query embedding / vector-name / collection mismatch")
     print("  dense ok, sparse ~0    -> sparse vector name or BM25 query encoding")
     print("  hybrid ok, rerank low  -> reranker bug (order, text field, slice)")
     print("  all stages fine, YOUR_APP ~0 -> bug is in your app's retrieval or eval wiring")
+    print("  Context@10 is gold-context coverage (recall@10).")
 
 
 if __name__ == "__main__":

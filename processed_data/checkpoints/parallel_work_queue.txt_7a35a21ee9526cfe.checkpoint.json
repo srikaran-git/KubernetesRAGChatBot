@@ -3,11 +3,11 @@
   "source_type": "true",
   "source_scope": "true:true_data",
   "source": "true:true_data/parallel_work_queue.txt",
-  "content_hash": "4a9a8279ebdbee55f0725dba074931bf55fa9492e909ada61f507e23aad07ebb",
-  "total_chunks": 6,
-  "next_chunk_index": 6,
+  "content_hash": "0244b4b850c7d1bdf0d57f15aeadeebabe55f2a6c67e9617c9f6b9378f66590c",
+  "total_chunks": 5,
+  "next_chunk_index": 5,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

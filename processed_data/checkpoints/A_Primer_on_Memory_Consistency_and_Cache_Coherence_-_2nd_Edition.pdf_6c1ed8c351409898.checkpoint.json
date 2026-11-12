@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Primer on Memory Consistency and Cache Coherence - 2nd Edition.pdf",
-  "content_hash": "cea3f37a201571ef760f2d1b449fbf601394ca81e19a00fb343d8f0a3fb9eee3",
-  "total_chunks": 777,
-  "next_chunk_index": 777,
+  "content_hash": "5d6e53ad8401681e138abcc1f39fa06354a4ea4ebccc9e55a3fcb941442adc28",
+  "total_chunks": 628,
+  "next_chunk_index": 628,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

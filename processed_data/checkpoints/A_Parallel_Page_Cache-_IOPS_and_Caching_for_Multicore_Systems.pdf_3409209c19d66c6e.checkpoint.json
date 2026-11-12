@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Parallel Page Cache- IOPS and Caching for Multicore Systems.pdf",
-  "content_hash": "3de7c97787c4bf4bed6fbd28596b37a10624c51ef5bf00a6cbb78d69b1bdf1e0",
-  "total_chunks": 30,
-  "next_chunk_index": 30,
+  "content_hash": "e7c30fa95d0cf6df90a877054c1ea3ece4b0f233569e8e377321b1ceb84f92cf",
+  "total_chunks": 24,
+  "next_chunk_index": 24,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Forensic Analysis of CSG 11 Encounter with an Anomalous Aerial Vehicle.pdf",
-  "content_hash": "2998962ce25357af8f3deed4671c031983c3b33000fc3493747327b34b44ab6f",
-  "total_chunks": 454,
-  "next_chunk_index": 454,
+  "content_hash": "ef9249b6a6692d63638431e073a86a738832d463559ab248caebd3d2023c8f0c",
+  "total_chunks": 368,
+  "next_chunk_index": 368,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

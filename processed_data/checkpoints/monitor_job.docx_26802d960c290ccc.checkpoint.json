@@ -3,11 +3,11 @@
   "source_type": "true",
   "source_scope": "true:true_data",
   "source": "true:true_data/monitor_job.docx",
-  "content_hash": "c33296d7502019f67b63969526c9c0c5b72a184905603bd86b8eb7d78baf0adf",
-  "total_chunks": 18,
-  "next_chunk_index": 18,
+  "content_hash": "bfffc2a93318c1773f6eabf73c97803d567489496b4a6228798f8c2cdca6347f",
+  "total_chunks": 15,
+  "next_chunk_index": 15,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

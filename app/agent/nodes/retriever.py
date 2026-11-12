@@ -6,7 +6,7 @@ from app.services.retrieval.ranking_service import rerank_documents
 
 
 def retrieve_node(state: AgentState):
-    """Retrieve with hybrid Qdrant RRF, then rerank with existing FlashRank."""
+    """Retrieve hybrid Qdrant candidates, then cross-encoder rerank them."""
     query = state["current_query"]
 
     with logfire.span("Hybrid Knowledge Retrieval"):
@@ -14,32 +14,32 @@ def retrieve_node(state: AgentState):
         raw_results = search_enterprise_knowledge(query, limit=15)
         logfire.info(f"Hybrid retrieval returned {len(raw_results)} candidates")
 
-        # Keep a mapping so the reranker can return text while source metadata survives.
-        content_to_result = {}
-        candidates = []
+        # The reranker receives result dictionaries and preserves their source
+        # metadata, avoiding an ambiguous text-to-result mapping.
+        seen_ids, candidates = set(), []
         for result in raw_results:
+            point_id = result.get("point_id")
             content = result.get("content", "").strip()
-            if content and content not in content_to_result:
-                content_to_result[content] = result
-                candidates.append(content)
+            if point_id and content and point_id not in seen_ids:
+                seen_ids.add(point_id)
+                candidates.append(result)
 
-        with logfire.span("FlashRank Reranking"):
-            reranked_contents = rerank_documents(query, candidates, top_n=5)
+        with logfire.span("Cross-Encoder Reranking"):
+            reranked_results = rerank_documents(query, candidates, top_n=5)
 
         formatted_docs = []
-        for content in reranked_contents:
-            metadata = content_to_result.get(content, {})
-            source = metadata.get("source", "Unknown")
-            chunk_index = metadata.get("chunk_index")
+        for result in reranked_results:
+            source = result.get("source", "Unknown")
+            chunk_index = result.get("chunk_index")
             source_label = f"{source}" + (
                 f" (chunk {chunk_index})" if chunk_index is not None else ""
             )
             formatted_docs.append(
-                f"SOURCE: {source_label}\nCONTENT:\n{content}"
+                f"SOURCE: {source_label}\nCONTENT:\n{result.get('content', '')}"
             )
 
     return {
         "documents": formatted_docs,
         "status": f"Hybrid retrieval found {len(raw_results)} candidates.",
-        "plan": state["plan"] + ["Hybrid Retrieval + RRF", "FlashRank Reranking"],
+        "plan": state["plan"] + ["Hybrid Retrieval + RRF", "Cross-Encoder Reranking"],
     }

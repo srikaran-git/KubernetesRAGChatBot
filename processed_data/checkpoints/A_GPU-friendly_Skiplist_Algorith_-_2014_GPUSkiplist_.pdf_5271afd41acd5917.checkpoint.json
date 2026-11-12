@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A GPU-friendly Skiplist Algorith - 2014 (GPUSkiplist).pdf",
-  "content_hash": "0aeab4c0c23bc4ca874ecadb19a2f616e9e88878328ac4a8419fd59aa013c03a",
-  "total_chunks": 81,
-  "next_chunk_index": 81,
+  "content_hash": "48bfb330d0a232f37ee0d1eb8a30a82e756d8a45202c417015b6c193f240d9be",
+  "total_chunks": 65,
+  "next_chunk_index": 65,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

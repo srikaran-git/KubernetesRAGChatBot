@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A New Basis for Shifters in General-Purpose Processors for Existing and Advanced Bit Manipulations - 2009 (IEEE_TC09_NewBasisForShifters).pdf",
-  "content_hash": "5a68d8aefa8bff9b83ab44f0eaec40367506b4f900f0f3accb34db18cc8862c6",
-  "total_chunks": 74,
-  "next_chunk_index": 74,
+  "content_hash": "214d5ed00b4fad54839a17711bb3d0c832f0b9223aa39749f910a29a7be761c6",
+  "total_chunks": 60,
+  "next_chunk_index": 60,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

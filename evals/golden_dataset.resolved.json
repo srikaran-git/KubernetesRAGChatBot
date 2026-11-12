@@ -64,18 +64,18 @@
             "name: job-wq-2",
             "gcr.io/myproject/job-wq-2"
           ],
-          "source": "true:true_data/cronjobs.docx",
+          "source": "true:true_data/parallel_work_queue.txt",
           "chunk_index": 3,
           "gold_chunks": [
             {
-              "point_id": "7de5f58d-f88c-5e09-88b8-f729190081c9",
-              "source": "true:true_data/cronjobs.docx",
+              "point_id": "9c6ff25c-37ae-5919-9961-cacdbce0f0f2",
+              "source": "true:true_data/parallel_work_queue.txt",
               "chunk_index": 3
             },
             {
-              "point_id": "ed33fb47-a41d-5daa-b183-88a1ed20eba4",
-              "source": "true:true_data/parallel_work_queue.txt",
-              "chunk_index": 4
+              "point_id": "9f6e3ab0-22c6-57ec-aaee-7ef58703ff50",
+              "source": "true:true_data/cronjobs.docx",
+              "chunk_index": 2
             }
           ]
         },
@@ -86,12 +86,12 @@
             "Workers signal the queue is empty"
           ],
           "source": "true:true_data/parallel_work_queue.txt",
-          "chunk_index": 5,
+          "chunk_index": 3,
           "gold_chunks": [
             {
-              "point_id": "a55e016f-da0c-5119-9146-6c4449e3a0c8",
+              "point_id": "9c6ff25c-37ae-5919-9961-cacdbce0f0f2",
               "source": "true:true_data/parallel_work_queue.txt",
-              "chunk_index": 5
+              "chunk_index": 3
             },
             {
               "point_id": "c3cda932-72fe-58cb-a64c-56f2905267a8",
@@ -162,12 +162,12 @@
             "Horizontal Pod Autoscaling (HPA) automatically scales the number of pods"
           ],
           "source": "true:true_data/pods_autoscale.html",
-          "chunk_index": 3,
+          "chunk_index": 2,
           "gold_chunks": [
             {
-              "point_id": "2b572a2d-4370-50f9-8d87-400222e090d2",
+              "point_id": "b69d79bf-7a8f-562d-a471-8d263dffd15c",
               "source": "true:true_data/pods_autoscale.html",
-              "chunk_index": 3
+              "chunk_index": 2
             }
           ]
         },
@@ -215,11 +215,6 @@
               "point_id": "a9df85fd-d81a-5d37-897a-1d3f9c9d6b27",
               "source": "true:true_data/pods_autoscale.html",
               "chunk_index": 1
-            },
-            {
-              "point_id": "b69d79bf-7a8f-562d-a471-8d263dffd15c",
-              "source": "true:true_data/pods_autoscale.html",
-              "chunk_index": 2
             }
           ]
         },
@@ -230,8 +225,13 @@
             "verify that the Metrics Server pods are running"
           ],
           "source": "true:true_data/pods_autoscale.html",
-          "chunk_index": 2,
+          "chunk_index": 1,
           "gold_chunks": [
+            {
+              "point_id": "a9df85fd-d81a-5d37-897a-1d3f9c9d6b27",
+              "source": "true:true_data/pods_autoscale.html",
+              "chunk_index": 1
+            },
             {
               "point_id": "b69d79bf-7a8f-562d-a471-8d263dffd15c",
               "source": "true:true_data/pods_autoscale.html",
@@ -269,9 +269,9 @@
               "chunk_index": 2
             },
             {
-              "point_id": "fa6a587f-3632-524f-9285-9e29db32e4ce",
+              "point_id": "ff1f5d09-c9ab-52fd-bfde-004b755e522a",
               "source": "true:true_data/cronjobs.docx",
-              "chunk_index": 15
+              "chunk_index": 12
             }
           ]
         }
@@ -394,8 +394,13 @@
             "Always: Not allowed"
           ],
           "source": "true:true_data/cronjobs.docx",
-          "chunk_index": 1,
+          "chunk_index": 0,
           "gold_chunks": [
+            {
+              "point_id": "4be5d0ba-2577-5e2f-b9c7-1b152fe7e970",
+              "source": "true:true_data/cronjobs.docx",
+              "chunk_index": 0
+            },
             {
               "point_id": "5d9d89bd-a8e6-54da-a47b-8e3304df1fdf",
               "source": "true:true_data/cronjobs.docx",
@@ -425,22 +430,17 @@
             "parallelism: 3"
           ],
           "source": "true:true_data/cronjobs.docx",
-          "chunk_index": 20,
+          "chunk_index": 16,
           "gold_chunks": [
             {
-              "point_id": "9428b4e7-5a44-5005-b0c2-42a3aca5a288",
+              "point_id": "511440f2-ff1d-5022-b014-9dd4ffb0d54f",
               "source": "true:true_data/cronjobs.docx",
-              "chunk_index": 20
+              "chunk_index": 16
             },
             {
               "point_id": "9f6e3ab0-22c6-57ec-aaee-7ef58703ff50",
               "source": "true:true_data/cronjobs.docx",
               "chunk_index": 2
-            },
-            {
-              "point_id": "bc95952c-fd33-5bf8-b738-f249e1b0f9a4",
-              "source": "true:true_data/cronjobs.docx",
-              "chunk_index": 19
             }
           ]
         }
@@ -525,13 +525,23 @@
             "kubectl describe jobs/hello-job",
             "primary tool for monitoring Kubernetes resources"
           ],
-          "source": "true:true_data/monitor_job.docx",
-          "chunk_index": 7,
+          "source": "true:true_data/cronjobs.docx",
+          "chunk_index": 24,
           "gold_chunks": [
             {
-              "point_id": "12cb96ae-117e-56a4-af45-9aefaf43192c",
+              "point_id": "0236c335-ee39-56c5-a54a-12139b43138e",
+              "source": "true:true_data/cronjobs.docx",
+              "chunk_index": 24
+            },
+            {
+              "point_id": "04459d5d-c611-5d86-9488-49810559fb46",
               "source": "true:true_data/monitor_job.docx",
-              "chunk_index": 7
+              "chunk_index": 11
+            },
+            {
+              "point_id": "044e24f3-efa6-52ad-8840-9614151b5035",
+              "source": "true:true_data/monitor_job.docx",
+              "chunk_index": 12
             },
             {
               "point_id": "15ea71d9-4d73-56c5-ac4c-cb3f5b9c704d",
@@ -539,24 +549,24 @@
               "chunk_index": 10
             },
             {
-              "point_id": "2be5927c-2b0a-5135-b267-20c10cb93b1c",
-              "source": "true:true_data/monitor_job.docx",
-              "chunk_index": 4
-            },
-            {
               "point_id": "49ede3b2-492d-5a47-abcf-fbf851f023cd",
               "source": "true:true_data/monitor_job.docx",
               "chunk_index": 13
             },
             {
-              "point_id": "4dd821d7-4a7e-56e0-86ee-b34d0aea37b8",
-              "source": "true:true_data/cronjobs.docx",
-              "chunk_index": 30
+              "point_id": "808133a8-e3ad-5722-84a3-975b75a67835",
+              "source": "true:true_data/monitor_job.docx",
+              "chunk_index": 5
             },
             {
-              "point_id": "5e15a85c-c7dc-5515-a4e6-9b2807a6cb20",
+              "point_id": "889189a5-11ba-547f-8047-a669a32c1706",
               "source": "true:true_data/monitor_job.docx",
-              "chunk_index": 16
+              "chunk_index": 3
+            },
+            {
+              "point_id": "d1f04947-8627-5b61-afca-1ed57818e814",
+              "source": "true:true_data/monitor_job.docx",
+              "chunk_index": 8
             }
           ]
         }
@@ -582,23 +592,23 @@
             "kube-apiserver, kube-controller-manager",
             "core Kubernetes components are running"
           ],
-          "source": "true:true_data/monitor_job.docx",
-          "chunk_index": 2,
+          "source": "true:true_data/pods_autoscale.html",
+          "chunk_index": 9,
           "gold_chunks": [
             {
-              "point_id": "05e51e97-4d22-5220-943e-c6acab9cab9a",
+              "point_id": "5874c680-f7c9-5550-9c07-dafa50a9950a",
+              "source": "true:true_data/pods_autoscale.html",
+              "chunk_index": 9
+            },
+            {
+              "point_id": "a16dba51-145d-5019-931f-693cfc825ccd",
               "source": "true:true_data/monitor_job.docx",
-              "chunk_index": 2
+              "chunk_index": 1
             },
             {
-              "point_id": "ad5310ec-e5d7-522e-98e1-6e9fff3088ce",
+              "point_id": "a9df85fd-d81a-5d37-897a-1d3f9c9d6b27",
               "source": "true:true_data/pods_autoscale.html",
-              "chunk_index": 11
-            },
-            {
-              "point_id": "b69d79bf-7a8f-562d-a471-8d263dffd15c",
-              "source": "true:true_data/pods_autoscale.html",
-              "chunk_index": 2
+              "chunk_index": 1
             }
           ]
         }

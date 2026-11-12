@@ -3,11 +3,11 @@
   "source_type": "true",
   "source_scope": "true:true_data",
   "source": "true:true_data/architecture.pptx",
-  "content_hash": "b67d45976ccb8e57f44d4b688e312bb62409c17f053ebe537be9c203b2f489a8",
-  "total_chunks": 20,
-  "next_chunk_index": 20,
+  "content_hash": "0a7c507e49a8af9156799f8062dc0b4afe745c4a8e535c7d10ab71693fcec7dc",
+  "total_chunks": 16,
+  "next_chunk_index": 16,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

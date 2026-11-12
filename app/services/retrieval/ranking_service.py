@@ -1,69 +1,95 @@
+"""Cross-encoder reranking with a free, local model (no API key, no per-call cost).
+
+Default model: BAAI/bge-reranker-v2-m3 (multilingual, strong quality, ~568M params).
+CPU-only or latency-sensitive? Set RERANKER_MODEL = "BAAI/bge-reranker-base"
+in your settings for a lighter model (~278M params).
+
+Install:  pip install sentence-transformers
+"""
+import threading
 import time
+
 import logfire
-from flashrank import Ranker, RerankRequest
-import inspect
-print(inspect.signature(Ranker.__init__))
 
-# Lazy initialization - Ranker is loaded on first use to ensure logfire.configure() has run
-ranker = None
+from app.config import settings
+
+RERANKER_MODEL = getattr(settings, "RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
+RERANKER_MAX_LENGTH = 512   # 1200-char chunks are ~300 tokens, so this is enough
+RERANKER_BATCH_SIZE = 16
+
+_model = None
+_model_lock = threading.Lock()
 
 
-def get_ranker() -> Ranker:
+def get_reranker():
+    """Load the cross-encoder once per process. Fails loudly: no silent model swap."""
+    global _model
+    if _model is None:
+        with _model_lock:
+            if _model is None:
+                import torch
+                from sentence_transformers import CrossEncoder
+
+                device = "cuda" if torch.cuda.is_available() else "cpu"
+                logfire.info(f"Loading reranker '{RERANKER_MODEL}' on {device}...")
+                _model = CrossEncoder(
+                    RERANKER_MODEL,
+                    max_length=RERANKER_MAX_LENGTH,
+                    device=device,
+                )
+                logfire.info(f"Reranker ready: {RERANKER_MODEL} ({device}).")
+    return _model
+
+
+def warmup() -> None:
+    """Call once at app startup so the first user request doesn't pay the load time."""
+    get_reranker().predict([("warmup query", "warmup passage")], show_progress_bar=False)
+
+
+def rerank_documents(
+    query: str,
+    docs: list[dict],
+    top_n: int = 5,
+    strict: bool = False,
+) -> list[dict]:
     """
-    Initializes the FlashRank engine lazily. 
-    FlashRank uses a local ONNX model (ms-marco-MiniLM-L-6-v2) for ultra-fast reranking.
-    """
-    global ranker
-    if ranker is None:
-        logfire.info("🧠 Initializing FlashRank Model (TinyBERT) locally...")
-        try:
-            # We use a specific cache directory to avoid permission issues in production
-            ranker =  Ranker(model_name="ms-marco-MiniLM-L-12-v2", max_length=512, cache_dir="/tmp/flashrank")
-        except Exception:
-            ranker = Ranker()
-    return ranker
+    Re-score retrieved chunks against the query and return the best `top_n`.
 
+    `docs` are the dicts from format_points() in your retrieval file; each needs a
+    "content" key. All other fields (point_id, source, chunk_index, ...) are kept,
+    and a "rerank_score" field is added, so neighbor expansion and eval matching
+    still work after reranking.
 
-
-def rerank_documents(query: str, documents: list[str], top_n: int = 5) -> list[str]:
+    strict=True  -> raise on failure (use this in evals so a failure can't hide
+                    behind a silent fallback to the original order).
+    strict=False -> log the error and return the first `top_n` in original order.
     """
-    Refines retrieval results by re-scoring documents against the query semantically.
-    
-    Why FlashRank? 
-    Standard vector search (Cosine Similarity) is fast but mathematically "fuzzy."
-    FlashRank uses a Cross-Encoder approach which is much more precise but usually slow.
-    FlashRank solves this by using highly optimized, quantized ONNX models locally.
-    """
-    if not documents:
+    if not docs:
         return []
 
-    start_time = time.time()
-    logfire.info(f"📡 [Reranker] Sending {len(documents)} docs to FlashRank Cross-Encoder...")
-
+    start = time.time()
     try:
-        ranker = get_ranker()
-        
-        # FlashRank expects a list of dictionaries with 'id' and 'text'
-        passages = [
-            {"id": i, "text": doc}
-            for i, doc in enumerate(documents)
-        ]
+        model = get_reranker()
+        pairs = [(query, d.get("content", "")) for d in docs]
+        scores = model.predict(
+            pairs,
+            batch_size=RERANKER_BATCH_SIZE,
+            show_progress_bar=False,
+        )
 
-        request = RerankRequest(query=query, passages=passages)
-        results = ranker.rerank(request)
-        
-        # Results are returned sorted by highest semantic score first
-        reranked_docs = []
-        for res in results[:top_n]:
-            reranked_docs.append(res['text'])
+        ranked = sorted(
+            zip(docs, scores), key=lambda x: float(x[1]), reverse=True
+        )[:top_n]
+        results = [{**d, "rerank_score": float(s)} for d, s in ranked]
 
-        duration = time.time() - start_time
-        top_score = results[0]['score'] if results else 'N/A'
-        logfire.info(f"✅ [Reranker] Done in {duration:.2f}s. Top semantic score: {top_score}")
-        
-        return reranked_docs
+        logfire.info(
+            f"[Reranker] {len(docs)} docs -> top {len(results)} in "
+            f"{time.time() - start:.2f}s | top score {results[0]['rerank_score']:.3f}"
+        )
+        return results
 
     except Exception as e:
-        logfire.error(f"❌ [Reranker] Semantic Reranking Failed: {e}")
-        # Fallback to the original Qdrant order to ensure the user still gets an answer
-        return documents[:top_n]
+        logfire.error(f"[Reranker] Reranking failed: {e}")
+        if strict:
+            raise
+        return docs[:top_n]

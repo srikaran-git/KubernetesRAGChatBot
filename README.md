@@ -90,7 +90,7 @@ PORTKEY_MODEL="gemini-2.5-flash"
 # Hybrid retrieval and ingestion
 QDRANT_CLUSTER_ENDPOINT="https://your-cluster.cloud.qdrant.io:6333"
 QDRANT_API_KEY=""
-QDRANT_HYBRID_COLLECTION="ENTERPRISE_RAG_CHATBOT"
+QDRANT_HYBRID_COLLECTION="Enterprise_Hybrid_RAG"
 GEMINI_API_KEY=""
 
 # NeMo Guardrails

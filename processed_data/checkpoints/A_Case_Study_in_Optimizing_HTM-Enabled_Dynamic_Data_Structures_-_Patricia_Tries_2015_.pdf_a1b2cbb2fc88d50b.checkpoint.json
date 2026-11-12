@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Case Study in Optimizing HTM-Enabled Dynamic Data Structures - Patricia Tries (2015).pdf",
-  "content_hash": "74fd37df4d620776a38e927981ae86368a5bebd6de37521f9f9fa4bf927154d3",
-  "total_chunks": 50,
-  "next_chunk_index": 50,
+  "content_hash": "efccd26cfa1a8af18eafc1c7721509c7155dba329fc0b77afa5550a0950f33a0",
+  "total_chunks": 40,
+  "next_chunk_index": 40,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

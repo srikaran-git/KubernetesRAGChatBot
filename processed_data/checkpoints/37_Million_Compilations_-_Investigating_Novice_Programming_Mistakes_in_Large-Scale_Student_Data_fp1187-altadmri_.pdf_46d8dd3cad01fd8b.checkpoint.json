@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/37 Million Compilations - Investigating Novice Programming Mistakes in Large-Scale Student Data (fp1187-altadmri).pdf",
-  "content_hash": "31abb8a3486e1254d67700fa76ae04f9307938ba806e6aa2fe305f7e79905220",
-  "total_chunks": 30,
-  "next_chunk_index": 30,
+  "content_hash": "99fc4e0984e5eea0b2923540fa5ba77144c184297afb3b70430ba91663f652af",
+  "total_chunks": 24,
+  "next_chunk_index": 24,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

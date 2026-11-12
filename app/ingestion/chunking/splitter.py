@@ -20,7 +20,7 @@ def _chunk_end(text: str, start: int, chunk_size: int) -> int:
 
 def chunk_text(
     text: str,
-    chunk_size: int = 1000,
+    chunk_size: int = 1200,
     chunk_overlap: int = 150,
 ) -> List[str]:
     """Split text into character windows with a configurable sliding overlap."""

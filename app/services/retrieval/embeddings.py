@@ -1,25 +1,42 @@
+"""Gemini dense embeddings with API-key failover.
+
+Changes vs. the previous version:
+  * explicit task types (RETRIEVAL_DOCUMENT for chunks, RETRIEVAL_QUERY for queries)
+  * L2-normalisation of every vector (1024-dim Gemini vectors are truncated, so
+    they are NOT unit length)
+  * tighter rate-limit detection (the old check matched any text containing "rate")
+  * bigger batches + token-based throttling instead of a fixed 20 s sleep
+  * switch_key() no longer sleeps while holding the lock
+  * small query-embedding cache (saves quota when you re-run evals)
+"""
 import math
 import threading
 import time
+from functools import lru_cache
 
 import logfire
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 from app.config import settings
 
-BATCH_SIZE = 5
+# ── Limits ─────────────────────────────────────────────────────────────────────
+MAX_BATCH_ITEMS = 50          # Gemini accepts up to 100 texts per request
 MAX_BATCH_TOKENS = 20000
 MAX_INPUT_TOKENS = 2048
 # Four characters per token is only an estimate, so leave headroom below the
 # provider's 2,048-token limit instead of sending oversized inputs to Gemini.
 MAX_INPUT_CHARS = 7000
-REQUEST_DELAY = 20        # seconds between batches
+# Tokens-per-minute budget used to pace ingestion. 25,000 is a conservative
+# default: check your real quota in Google AI Studio and set GEMINI_EMBED_TPM.
+TPM_BUDGET = int(getattr(settings, "GEMINI_EMBED_TPM", 25000))
 
 GEMINI_MODEL = "models/gemini-embedding-001"
 KEY_COOLDOWN = 65         # seconds a rate-limited key is benched
 MAX_FAILOVERS = 12        # max key switches for a single request before giving up
 
 GEMINI_DIM = 1024
+DOC_TASK = "RETRIEVAL_DOCUMENT"
+QUERY_TASK = "RETRIEVAL_QUERY"   # try "QUESTION_ANSWERING" as an experiment
 
 active_model = None
 
@@ -67,8 +84,20 @@ def collect_api_keys() -> list[str]:
 
 
 def is_rate_limit(e: Exception) -> bool:
+    """Match real rate-limit / quota errors only (not any text containing 'rate')."""
     err = str(e).lower()
-    return any(x in err for x in ("429", "rate", "quota", "resource_exhausted", "resource exhausted"))
+    return any(
+        x in err
+        for x in (
+            "429",
+            "resource_exhausted",
+            "resource exhausted",
+            "quota",
+            "rate limit",
+            "rate_limit",
+            "too many requests",
+        )
+    )
 
 
 def build_model(key: str):
@@ -82,29 +111,36 @@ def build_model(key: str):
 def switch_key() -> None:
     """
     Move to the next usable API key. If every key is cooling down,
-    sleep until the earliest one is available again.
+    sleep (outside the lock) until the earliest one is available again.
     """
     global active_model, current_idx
 
+    wait = 0.0
     with state_lock:
         n = len(api_keys)
         now = time.time()
+        idx = None
 
         # Prefer the next key in order that is not cooling down.
         for step in range(1, n + 1):
-            idx = (current_idx + step) % n
-            if cooldown_until.get(idx, 0) <= now:
+            candidate = (current_idx + step) % n
+            if cooldown_until.get(candidate, 0) <= now:
+                idx = candidate
                 break
-        else:
+
+        if idx is None:
             # All keys are cooling down -> wait for the soonest one.
             idx = min(range(n), key=lambda i: cooldown_until.get(i, 0))
             wait = max(0.0, cooldown_until.get(idx, 0) - now) + 1
             logfire.warning(f"All {n} Gemini API keys are rate limited — waiting {wait:.0f}s.")
-            time.sleep(wait)
 
+    if wait:
+        time.sleep(wait)   # sleep WITHOUT holding the lock
+
+    with state_lock:
         current_idx = idx
         active_model = build_model(api_keys[idx])
-        logfire.info(f"Switched to Gemini API key #{idx + 1}/{n}.")
+        logfire.info(f"Switched to Gemini API key #{idx + 1}/{len(api_keys)}.")
 
 
 # ── Model initialisation ───────────────────────────────────────────────────────
@@ -164,12 +200,19 @@ def validate_input(text: str) -> None:
         )
 
 
+def normalize(vec: list[float]) -> list[float]:
+    """L2-normalise. Required because truncated (<3072-dim) Gemini vectors are not unit length."""
+    norm = math.sqrt(sum(x * x for x in vec))
+    return [x / norm for x in vec] if norm > 0 else list(vec)
+
+
 # ── Calls with API key failover ────────────────────────────────────────────────
 
-def call_with_failover(method: str, payload):
+def call_with_failover(method: str, payload, **kwargs):
     """
     Call `embed_query` / `embed_documents` on the active Gemini model.
     On a rate-limit error, bench the current key and switch to the next one.
+    Extra kwargs (e.g. task_type) are forwarded to the underlying call.
     """
     failovers = 0
     while True:
@@ -177,7 +220,7 @@ def call_with_failover(method: str, payload):
             model = active_model
             key_idx = current_idx
         try:
-            return getattr(model, method)(payload)
+            return getattr(model, method)(payload, **kwargs)
         except Exception as e:
             if not is_rate_limit(e):
                 logfire.error(f"Gemini embedding failed: {e}")
@@ -200,7 +243,14 @@ def call_with_failover(method: str, payload):
 
 
 def embed_batch(batch: list[str]) -> list[list[float]]:
-    return call_with_failover("embed_documents", batch)
+    vecs = call_with_failover("embed_documents", batch, task_type=DOC_TASK)
+    return [normalize(v) for v in vecs]
+
+
+@lru_cache(maxsize=512)
+def _embed_query_cached(query: str) -> tuple[float, ...]:
+    vec = call_with_failover("embed_query", query, task_type=QUERY_TASK)
+    return tuple(normalize(vec))
 
 
 # ── Public API (same signatures as before) ─────────────────────────────────────
@@ -208,32 +258,38 @@ def embed_batch(batch: list[str]) -> list[list[float]]:
 def embed_query(query: str) -> list[float]:
     validate_input(query)
     init()
-    return call_with_failover("embed_query", query)
+    # Cached per process, so repeated eval runs don't burn quota. Restart the
+    # process (or call _embed_query_cached.cache_clear()) after changing QUERY_TASK.
+    return list(_embed_query_cached(query))
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
     init()
 
-    all_embeddings = []
-    current_batch = []
+    all_embeddings: list[list[float]] = []
+    current_batch: list[str] = []
     current_tokens = 0
+    next_allowed = 0.0   # earliest time the next request may be sent
+
+    def send(batch: list[str], tokens: int) -> None:
+        nonlocal next_allowed
+        wait = next_allowed - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        all_embeddings.extend(embed_batch(batch))
+        # Pace by tokens so we stay under the tokens-per-minute quota.
+        next_allowed = time.time() + tokens * 60 / TPM_BUDGET
+        logfire.info(f"Embedded batch | chunks={len(batch)} tokens≈{tokens}")
 
     for text in texts:
         validate_input(text)
         tokens = estimate_tokens(text)
 
         if current_batch and (
-            len(current_batch) >= BATCH_SIZE
+            len(current_batch) >= MAX_BATCH_ITEMS
             or current_tokens + tokens > MAX_BATCH_TOKENS
         ):
-            all_embeddings.extend(embed_batch(current_batch))
-
-            logfire.info(
-                f"Embedded batch | chunks={len(current_batch)} tokens≈{current_tokens}"
-            )
-
-            time.sleep(REQUEST_DELAY)
-
+            send(current_batch, current_tokens)
             current_batch = []
             current_tokens = 0
 
@@ -241,6 +297,6 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         current_tokens += tokens
 
     if current_batch:
-        all_embeddings.extend(embed_batch(current_batch))
+        send(current_batch, current_tokens)
 
     return all_embeddings

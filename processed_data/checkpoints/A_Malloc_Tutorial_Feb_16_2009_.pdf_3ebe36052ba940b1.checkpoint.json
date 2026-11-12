@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Malloc Tutorial (Feb 16, 2009).pdf",
-  "content_hash": "d017f3ee034ce0280e77d7e0a4ac44057bd35230507be00436bb384bdf743569",
-  "total_chunks": 40,
-  "next_chunk_index": 40,
+  "content_hash": "1ee582e10449d05228d12976c0160bae3c65475929c59b09e3a3a4363514161e",
+  "total_chunks": 32,
+  "next_chunk_index": 32,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

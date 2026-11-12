@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Catalogue of Optimizing Transformations (1971-allen-catalog).pdf",
-  "content_hash": "06587182b40e98d5a09029b0c17ce286bdd48f3bf7a4e6d760201a4c280eef1e",
-  "total_chunks": 43,
-  "next_chunk_index": 43,
+  "content_hash": "d3ea263cdc5dc89bf723a05ed74c55eae6903433154cff3764d1405c47d78926",
+  "total_chunks": 35,
+  "next_chunk_index": 35,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

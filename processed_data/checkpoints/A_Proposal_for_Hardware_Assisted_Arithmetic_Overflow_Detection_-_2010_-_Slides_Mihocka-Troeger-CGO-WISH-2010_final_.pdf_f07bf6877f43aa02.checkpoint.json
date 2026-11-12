@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Proposal for Hardware Assisted Arithmetic Overflow Detection - 2010 - Slides (Mihocka-Troeger-CGO-WISH-2010_final).pdf",
-  "content_hash": "a43b28bb23261de6d6bab068efe6642ec82587e871684b09725ca0313b39e391",
-  "total_chunks": 21,
-  "next_chunk_index": 21,
+  "content_hash": "c55dc10b1da97c8647a7df74fcbde87d07e774a8ff8a7717186650fd72a854cf",
+  "total_chunks": 17,
+  "next_chunk_index": 17,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Quick Guide To LaTeX.pdf",
-  "content_hash": "1fa0ff42e3973e40fcff260e77991e87f2ec3bbb2c30dadcdd7e77d2b1c5cfcd",
-  "total_chunks": 10,
-  "next_chunk_index": 10,
+  "content_hash": "7dc078738384e8db13f9e02ab879bfec15840cabbe56d0afcd33eaa30cc79bbf",
+  "total_chunks": 8,
+  "next_chunk_index": 8,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

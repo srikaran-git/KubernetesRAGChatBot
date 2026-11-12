@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Nanopass Framework for Compiler Education.pdf",
-  "content_hash": "fbfb2f253c7f3e94ca93b82051500de66d909b05cfa9d5977b83a8590277909c",
-  "total_chunks": 47,
-  "next_chunk_index": 47,
+  "content_hash": "8197d7c5b6475bd2285b391db333da97b81359175ee57c5c6bccbee8cfc04349",
+  "total_chunks": 38,
+  "next_chunk_index": 38,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

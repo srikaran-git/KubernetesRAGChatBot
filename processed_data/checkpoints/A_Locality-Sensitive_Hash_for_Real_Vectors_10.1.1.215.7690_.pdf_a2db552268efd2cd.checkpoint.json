@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Locality-Sensitive Hash for Real Vectors (10.1.1.215.7690).pdf",
-  "content_hash": "7a07a140fc7081097d8bafbc4ca9462e0024a952924e44c27d5283342bc36727",
-  "total_chunks": 54,
-  "next_chunk_index": 54,
+  "content_hash": "281b65d4cda24434ffc8a36ba59456a923120fa80d6f1c3d29222e71445ad676",
+  "total_chunks": 44,
+  "next_chunk_index": 44,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

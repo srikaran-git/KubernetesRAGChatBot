@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Look at Intel's Dataplane Development Kit (2014).pdf",
-  "content_hash": "197bcb292f5f13822a0e8668702a201b485491a2ef41178cfd7f76936863d2ea",
-  "total_chunks": 50,
-  "next_chunk_index": 50,
+  "content_hash": "8ca4ced011be63d7eab27a983ad38d6cbeff2fae79e36fa06525505a33a0afd1",
+  "total_chunks": 40,
+  "next_chunk_index": 40,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

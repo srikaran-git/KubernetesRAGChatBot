@@ -224,4 +224,23 @@ def load_golden_dataset() -> dict:
     )
 
     with open(golden_path, "r", encoding="utf-8") as f:
-        return json.load(f)
+        dataset = json.load(f)
+
+    samples = dataset.get("rag_samples")
+    if not isinstance(samples, list) or not samples:
+        raise ValueError(f"Golden dataset has no rag_samples: {golden_path}")
+
+    required_fields = ("id", "question", "reference", "expected_tools")
+    invalid = [
+        sample.get("id", "<unknown>")
+        for sample in samples
+        if not isinstance(sample, dict)
+        or any(not sample.get(field) for field in required_fields)
+    ]
+    if invalid:
+        raise ValueError(
+            "Golden dataset has incomplete samples: "
+            + ", ".join(map(str, invalid))
+        )
+
+    return dataset

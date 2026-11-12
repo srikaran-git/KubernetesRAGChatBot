@@ -15,11 +15,20 @@ class Settings:
     GEMINI_API_KEY_3= os.getenv("GEMINI_API_KEY_3")
     GEMINI_API_KEY_4= os.getenv("GEMINI_API_KEY_4")
     GEMINI_API_KEY_5= os.getenv("GEMINI_API_KEY_5")
+    GEMINI_API_KEY_6= os.getenv("GEMINI_API_KEY_6")
     # --- VECTOR DB (QDRANT) ---
     QDRANT_URL = os.getenv("QDRANT_CLUSTER_ENDPOINT")
     QDRANT_API_KEY = os.getenv("QDRANT_API_KEY")
-    QDRANT_COLLECTION = "enterprise_rag"
-    QDRANT_HYBRID_COLLECTION = os.getenv("QDRANT_HYBRID_COLLECTION", "ENTERPRISE_RAG_CHATBOT")
+    # Keep the legacy dense-only collection configurable, but make every
+    # ingestion, retrieval, and evaluation component read the hybrid
+    # collection from the same documented environment variable.
+    QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "enterprise_rag")
+    QDRANT_HYBRID_COLLECTION = os.getenv(
+        "QDRANT_HYBRID_COLLECTION", "ENTERPRISE_RAG_CHATBOT"
+    )
+    # Qdrant Cloud writes can take longer than the client's short default when
+    # a batch contains both dense and sparse vectors.
+    QDRANT_TIMEOUT_SECONDS = float(os.getenv("QDRANT_TIMEOUT_SECONDS", "120"))
     
     # --- DIRECT GROQ ---
     GROQ_API_KEY = os.getenv("GROQ_API_KEY")

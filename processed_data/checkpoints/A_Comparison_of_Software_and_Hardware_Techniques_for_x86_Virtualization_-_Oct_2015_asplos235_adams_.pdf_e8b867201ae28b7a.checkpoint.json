@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Comparison of Software and Hardware Techniques for x86 Virtualization - Oct 2015 (asplos235_adams).pdf",
-  "content_hash": "84bea07ee40633cfbc08c63082c13e25594d267416bf9d24194ff3f15908000a",
-  "total_chunks": 85,
-  "next_chunk_index": 85,
+  "content_hash": "229a7e3db0446745ee815b3e8d24af8ddacaf31845d4dd7a8ebc4919384abd21",
+  "total_chunks": 68,
+  "next_chunk_index": 68,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

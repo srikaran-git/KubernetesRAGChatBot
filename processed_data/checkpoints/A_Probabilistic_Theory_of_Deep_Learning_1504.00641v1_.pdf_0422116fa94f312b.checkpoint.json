@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Probabilistic Theory of Deep Learning (1504.00641v1).pdf",
-  "content_hash": "e68f6a58a832b5471601065f7147cb8a1388392c0615076b137de377d2452997",
-  "total_chunks": 150,
-  "next_chunk_index": 150,
+  "content_hash": "9fe3d4d03140024b67a70cfbb839ac297b54291d25289cd27225163a4d806753",
+  "total_chunks": 121,
+  "next_chunk_index": 121,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }

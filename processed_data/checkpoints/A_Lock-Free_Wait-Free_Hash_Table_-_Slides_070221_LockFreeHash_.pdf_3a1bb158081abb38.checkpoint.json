@@ -3,11 +3,11 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Lock-Free Wait-Free Hash Table - Slides (070221_LockFreeHash).pdf",
-  "content_hash": "646ca359037f15d2b025678ab3ca14a3321b1228f3e3a7f4e7215e5b08de3bf4",
-  "total_chunks": 15,
-  "next_chunk_index": 15,
+  "content_hash": "b9f09346f86cbd347ad883811bd2885faa2fd638b235b9d8f4b53e2199dd5fa0",
+  "total_chunks": 12,
+  "next_chunk_index": 12,
   "completed": true,
-  "collection": "enterprise_rag_hybrid",
+  "collection": "Enterprise_Hybrid_RAG",
   "embedding_version": "gemini-embedding-001-1024d",
   "embedding_dimension": 1024
 }
