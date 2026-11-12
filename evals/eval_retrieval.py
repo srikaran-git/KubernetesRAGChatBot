@@ -64,7 +64,12 @@ def make_reranker(name: str):
     m = CrossEncoder(name)
 
     def rerank(q, points):
-        scores = m.predict([(q, (p.payload or {}).get("text", "")) for p in points])
+        def text(point):
+            if isinstance(point, dict):
+                return point.get("content", "")
+            return (point.payload or {}).get("text", "")
+
+        scores = m.predict([(q, text(p)) for p in points])
         order = sorted(range(len(points)), key=lambda i: scores[i], reverse=True)
         return [points[i] for i in order]
 
@@ -92,6 +97,17 @@ def hybrid_search(client, coll, vec, svec, n):
         query=models.FusionQuery(fusion=models.Fusion.RRF),
         limit=n, with_payload=True,
     ).points
+
+
+def production_hybrid_search(query, n):
+    """Run the application's weighted-RRF candidate retrieval strictly.
+
+    The direct Qdrant FusionQuery implementation above is useful for a
+    baseline, but it is not the algorithm used by the application.
+    """
+    from app.services.retrieval.hybrid_index import search_candidates
+
+    return search_candidates(query, pool=n, strict=True)
 
 
 # ---------- metrics ----------
@@ -222,11 +238,11 @@ def main():
         results = {
             "dense": dense_search(client, coll, vec, retrieval_limit),
             "sparse": sparse_search(client, coll, svec, retrieval_limit),
-            "hybrid": hybrid_search(client, coll, vec, svec, retrieval_limit),
+            "hybrid": production_hybrid_search(q, retrieval_limit),
         }
         if reranker:
             results["hybrid+rerank"] = reranker(q, results["hybrid"])
-        ids_by_stage = {k: [str(p.id) for p in v] for k, v in results.items()}
+        ids_by_stage = {k: [to_id(p) for p in v] for k, v in results.items()}
         if app_fn:
             ids_by_stage["YOUR_APP"] = [to_id(x) for x in app_fn(q, retrieval_limit)]
 
@@ -245,7 +261,10 @@ def main():
         if a.verbose:
             print(line)
 
-    print(f"\n== Averages over {n} questions (k={a.k}, pool={a.pool}) ==")
+    print(
+        f"\n== Averages over {n} questions (k={a.k}, pool={a.pool}) ==\n"
+        "  Note: hybrid uses the production weighted-RRF candidate search."
+    )
     print(
         f"{'stage':<15}{'Recall@'+str(a.k):>10}{'Precision@'+str(a.k):>10}"
         f"{'MRR@'+str(a.k):>10}{'Recall@'+str(a.pool):>11}"
@@ -261,7 +280,7 @@ def main():
     print("\nHow to read it:")
     print("  all stages ~0          -> query embedding / vector-name / collection mismatch")
     print("  dense ok, sparse ~0    -> sparse vector name or BM25 query encoding")
-    print("  hybrid ok, rerank low  -> reranker bug (order, text field, slice)")
+    print("  hybrid ok, YOUR_APP low -> reranker bug (order, text field, slice)")
     print("  all stages fine, YOUR_APP ~0 -> bug is in your app's retrieval or eval wiring")
     print("  Context@10 is gold-context coverage (recall@10).")
 

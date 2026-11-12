@@ -51,8 +51,11 @@ MAX_OUTPUT_TOKENS = 4096
  
 COOLDOWN_STANDARD = 62   # between two LLM metrics
 COOLDOWN_MINI = 40       # between two samples of the same metric
-CONTEXT_TRUNCATE = 300
-CONTEXT_LIMIT = 2
+# Score the same top-k context window that the live RAG pipeline provides.
+# These remain configurable for constrained judge budgets, but defaults must
+# not silently turn a top-five retrieval evaluation into a top-two one.
+CONTEXT_TRUNCATE = int(os.getenv("EVAL_CONTEXT_TRUNCATE", "0"))
+CONTEXT_LIMIT = int(os.getenv("EVAL_CONTEXT_LIMIT", "5"))
  
 # Evaluation-only Groq rate-limit handling.
 RATE_LIMIT_BACKOFF = (5, 10)
@@ -72,15 +75,19 @@ def get_groq_keys() -> list[str]:
     """
     keys = []
  
-    for prefix in ("JUDGE_GROQ_API_KEY", "GROQ_FALLBACK_API_KEY"):
-        first = os.getenv(prefix)
-        if first and first.startswith("gsk_") and first not in keys:
-            keys.append(first)
- 
-        for i in range(2, 20):
-            key = os.getenv(f"{prefix}_{i}")
-            if key and key.startswith("gsk_") and key not in keys:
-                keys.append(key)
+    # Support both the documented unnumbered judge key and the application's
+    # existing _1, _2, ... convention.  GROQ_API_KEY is the documented
+    # fallback; GROQ_FALLBACK_API_KEY is retained for backward compatibility.
+    names = ["JUDGE_GROQ_API_KEY"]
+    names.extend(f"JUDGE_GROQ_API_KEY_{i}" for i in range(1, 20))
+    names.extend(["GROQ_API_KEY", "GROQ_FALLBACK_API_KEY"])
+    names.extend(f"GROQ_API_KEY_{i}" for i in range(2, 20))
+    names.extend(f"GROQ_FALLBACK_API_KEY_{i}" for i in range(2, 20))
+
+    for name in names:
+        key = os.getenv(name)
+        if key and key.startswith("gsk_") and key not in keys:
+            keys.append(key)
  
     return keys
  
@@ -204,11 +211,10 @@ def prep_samples(golden_dataset: dict) -> list:
         # Golden contexts are now structured objects with text, anchors, and
         # resolved Qdrant IDs. Live API contexts remain strings. RAGAS accepts
         # text only, so normalize both representations at this boundary.
-        contexts = [
-            (str(context.get("text", "")) if isinstance(context, dict) else str(context))
-            [:CONTEXT_TRUNCATE]
-            for context in raw_contexts[:CONTEXT_LIMIT]
-        ]
+        contexts = []
+        for context in raw_contexts[:CONTEXT_LIMIT]:
+            text = str(context.get("text", "")) if isinstance(context, dict) else str(context)
+            contexts.append(text[:CONTEXT_TRUNCATE] if CONTEXT_TRUNCATE else text)
         contexts = [context for context in contexts if context]
  
         valid.append({**s, "actual_contexts": contexts})

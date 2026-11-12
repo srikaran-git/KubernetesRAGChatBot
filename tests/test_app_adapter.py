@@ -12,4 +12,4 @@ def test_retrieve_reranks_result_dicts_and_returns_point_ids(mock_search, mock_r
     mock_rerank.return_value = [second, first]
 
     assert app_adapter.retrieve("question", 15) == ["two", "one"]
-    mock_rerank.assert_called_once_with("question", [first, second], top_n=2)
+    mock_rerank.assert_called_once_with("question", [first, second], top_n=2, strict=True)

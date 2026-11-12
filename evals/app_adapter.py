@@ -15,9 +15,9 @@ from app.services.retrieval.qdrant_service import search_enterprise_knowledge
 from app.services.retrieval.ranking_service import rerank_documents
 
 
-def _candidates(question: str, pool: int):
+def _candidates(question: str, pool: int, *, strict: bool = True):
     """Same candidate building as app/agent/nodes/retriever.py."""
-    raw = search_enterprise_knowledge(question, limit=pool)
+    raw = search_enterprise_knowledge(question, limit=pool, strict=strict)
     if not raw:
         print(f"[adapter] EMPTY retrieval (search swallowed an error?): {question!r}")
     seen_ids, candidates = set(), []
@@ -39,7 +39,7 @@ def retrieve(question: str, k: int):
     _, candidates = _candidates(question, k)
     # top_n = everything, so the eval can score the first 5 AND the full pool.
     # The first 5 are identical to what the app returns with top_n=5.
-    reranked = rerank_documents(question, candidates, top_n=len(candidates))
+    reranked = rerank_documents(question, candidates, top_n=len(candidates), strict=True)
     ids = [result["point_id"] for result in reranked if result.get("point_id")]
     if len(ids) != len(reranked):
         print(f"[adapter] {len(reranked) - len(ids)} reranked passages lost their point ID: {question!r}")

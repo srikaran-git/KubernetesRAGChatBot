@@ -423,9 +423,10 @@ with tab3:
         # ── Hybrid retrieval metrics ────────────────────────────────────────
         st.markdown("### 🔎 Hybrid retrieval metrics")
         st.caption(
-            f"Source-level Recall@{HYBRID_RETRIEVAL_K}, Precision@{HYBRID_RETRIEVAL_K}, "
+            f"Source-relevance Recall@{HYBRID_RETRIEVAL_K}, Precision@{HYBRID_RETRIEVAL_K}, "
             f"and MRR@{HYBRID_RETRIEVAL_K}. These call the configured Qdrant "
-            "hybrid retrieval service and do not use a judge LLM."
+            "hybrid retrieval service and do not use a judge LLM. Precision counts "
+            "each of the top-k chunks; relevance is determined by its source."
         )
 
         retrieval_examples = _hybrid_examples(dataset)
@@ -457,7 +458,7 @@ with tab3:
                 f"{hybrid_metrics[f'recall@{HYBRID_RETRIEVAL_K}']:.2f}",
             )
             r2.metric(
-                f"Precision@{HYBRID_RETRIEVAL_K}",
+                f"Source-relevance Precision@{HYBRID_RETRIEVAL_K}",
                 f"{hybrid_metrics[f'precision@{HYBRID_RETRIEVAL_K}']:.2f}",
             )
             r3.metric(

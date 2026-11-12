@@ -108,6 +108,9 @@ BACKEND_URL="http://127.0.0.1:8000"
 # Optional evaluation judge-key rotation
 JUDGE_GROQ_API_KEY=""
 JUDGE_GROQ_API_KEY_2=""
+
+# The evaluator also supports the application's JUDGE_GROQ_API_KEY_1,
+# JUDGE_GROQ_API_KEY_2, ... convention, plus GROQ_API_KEY as a fallback.
 ```
 
 Do not commit `.env`; it is ignored by Git.

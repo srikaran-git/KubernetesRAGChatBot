@@ -31,8 +31,11 @@ API_URL = "http://localhost:8000/query"
 # Maximum number of tokens the backend LLM should generate.
 MAX_OUTPUT_TOKENS = 2048
  
-# Keep the stored answer short for the later RAGAS evaluation.
-RESPONSE_TRUNCATE = 300
+# Preserve the complete response by default.  Truncating it changes answer
+# correctness/relevancy scores and can turn a complete answer into a fragment.
+# Set EVAL_RESPONSE_TRUNCATE to a positive limit only for a deliberate
+# cost-constrained run.
+RESPONSE_TRUNCATE = int(os.getenv("EVAL_RESPONSE_TRUNCATE", "0"))
  
 # Delay between live requests to reduce pressure on the production API key.
 DELAY_BETWEEN_CALLS = 10
@@ -100,7 +103,9 @@ def _query_one(sample: dict, i: int, n: int) -> bool:
             thought_process = data.get("thought_process") or []
             sources = data.get("sources") or []
  
-            sample["actual_response"] = raw_answer[:RESPONSE_TRUNCATE]
+            sample["actual_response"] = (
+                raw_answer[:RESPONSE_TRUNCATE] if RESPONSE_TRUNCATE else raw_answer
+            )
             sample["actual_contexts"] = sources[:5]
             sample["actual_tools_called"] = [detect_tool(thought_process)]
  

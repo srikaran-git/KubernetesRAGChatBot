@@ -11,7 +11,7 @@ def retrieve_node(state: AgentState):
 
     with logfire.span("Hybrid Knowledge Retrieval"):
         logfire.info(f"Hybrid search query: {query}")
-        raw_results = search_enterprise_knowledge(query, limit=15)
+        raw_results = search_enterprise_knowledge(query, limit=10)
         logfire.info(f"Hybrid retrieval returned {len(raw_results)} candidates")
 
         # The reranker receives result dictionaries and preserves their source

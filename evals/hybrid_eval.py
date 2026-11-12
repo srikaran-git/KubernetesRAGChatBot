@@ -36,20 +36,26 @@ def evaluate(examples: Iterable[dict], k: int = 5) -> dict[str, float | int]:
             raise ValueError("Each evaluation example needs relevant_sources")
 
         results = search_enterprise_knowledge(query, limit=k)
-        # Retrieval returns chunks, but these metrics evaluate source documents.
-        # De-duplicate sources while preserving their first rank so multiple
-        # chunks from one document do not artificially inflate precision.
+        # Retrieval returns chunks, while relevance is defined at source level.
+        # Keep the chunk ranking for Precision@k: a returned slot is relevant
+        # when its source is relevant.  Deduplicating here would change the
+        # denominator from k to the number of unique sources and make the
+        # displayed value incompatible with normal Precision@k.
+        retrieved_sources = [
+            str(result.get("source", ""))
+            for result in results[:k]
+            if result.get("source")
+        ]
+
+        # Recall and MRR operate on source documents, so repeated chunks from
+        # the same source must not count as additional retrieved documents.
         ranked_sources = list(
-            dict.fromkeys(
-                str(result.get("source", ""))
-                for result in results[:k]
-                if result.get("source")
-            )
+            dict.fromkeys(retrieved_sources)
         )
         retrieved_relevant = relevant_sources.intersection(ranked_sources)
         recalls.append(len(retrieved_relevant) / len(relevant_sources))
         precisions.append(
-            len(retrieved_relevant) / len(ranked_sources) if ranked_sources else 0.0
+            sum(source in relevant_sources for source in retrieved_sources) / k
         )
 
         rank = next(
