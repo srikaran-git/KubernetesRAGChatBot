@@ -26,6 +26,7 @@ logfire.configure(
 nest_asyncio.apply()
  
 from evals.pipeline import (
+    EvaluationRouteError,
     run_pipeline,
     load_golden_dataset,
     load_saved_dataset,
@@ -71,7 +72,7 @@ DOMAIN_SOURCE_MAP = {
  
 METRIC_HELP = {
     "faithfulness": ("Is every claim in the answer backed by the retrieved context?",
-                     "Low score → the model is adding facts that are not in the documents (hallucination)."),
+                     "A sample with no retrieved evidence scores zero."),
     "answer_relevancy": ("Does the answer actually address the question that was asked?",
                          "Low score → answer is off-topic, vague or padded."),
     "context_precision": ("Are the useful chunks ranked at the top of what was retrieved?",
@@ -81,7 +82,7 @@ METRIC_HELP = {
     "answer_correctness": ("How close is the answer to the reference answer (facts + meaning)?",
                            "The end-to-end quality score. Low score with good recall → generation problem."),
     "tool_correctness": ("Did the agent pick the expected tool (retrieve vs. direct answer)?",
-                         "Low score → intent routing is wrong. Zero LLM calls, instant."),
+                         "This compares the route reported by the API with the expected route."),
 }
  
  
@@ -363,11 +364,15 @@ with tab2:
                 )
  
         with logfire.span("🚀 Streamlit — Run Pipeline Button"):
-            enriched = run_pipeline(
-                golden,
-                progress_callback=pipeline_cb,
-                resume=not fresh,
-            )
+            try:
+                enriched = run_pipeline(
+                    golden,
+                    progress_callback=pipeline_cb,
+                    resume=not fresh,
+                )
+            except EvaluationRouteError as exc:
+                status_slot.error(str(exc))
+                st.stop()
  
             st.session_state.enriched_dataset = enriched
             st.session_state.pipeline_done = True

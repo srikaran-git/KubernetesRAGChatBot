@@ -63,6 +63,7 @@ def query(request: QueryRequest):
         "messages": [{"role": "user", "content": q}],
         "current_query": q,
         "documents": [],
+        "route": "direct_answer",
         "plan": ["Start"],
         "status": "Initializing Graph..."
     }
@@ -79,6 +80,7 @@ def query(request: QueryRequest):
                 "question": q,
                 "answer": rail_response,
                 "thought_process": ["Intent: Guardrails Fired", "Retrieval: Skipped"],
+                "route": "guardrails",
                 "status": "Blocked by guardrails.",
                 "sources": []
             }
@@ -91,6 +93,7 @@ def query(request: QueryRequest):
             "question": q,
             "answer": final_output.get("final_answer"),
             "thought_process": final_output.get("plan"),
+            "route": final_output["route"],
             "status": final_output.get("status"),
             "sources": final_output.get("documents", [])
         }

@@ -3,7 +3,7 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/A Framework for Building Extensible C++ Class Libraries - 1993.pdf",
-  "content_hash": "5e18c8bfe9b097f2103bec8db1b46551579709e2576a329b066fbb087443c384",
+  "content_hash": "4b12f873eb8b8bf9ed8c2b9fd894cac9d382df43df483783b4e6b6ed42323a7d",
   "total_chunks": 46,
   "next_chunk_index": 46,
   "completed": true,
