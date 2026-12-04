@@ -1,5 +1,6 @@
-from bs4 import BeautifulSoup 
 import logfire
+from bs4 import BeautifulSoup
+
 
 def parse_html(file_path: str):
     """
@@ -28,4 +29,4 @@ def parse_html(file_path: str):
             return text_clean
         except Exception as e:
             logfire.error(f"❌ HTML Parse Failed: {e}")
-            raise e
+            raise e  # noqa: TRY201

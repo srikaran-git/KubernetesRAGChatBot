@@ -1,6 +1,7 @@
 import logfire
 from unstructured.partition.auto import partition
 
+
 def parse_office(file_path: str):
     """
     Parses Office documents (.docx, .pptx) using the Unstructured library.
@@ -20,4 +21,4 @@ def parse_office(file_path: str):
             return full_text
         except Exception as e:
             logfire.error(f"❌ Office Parse Failed: {e}")
-            raise e
+            raise e  # noqa: TRY201

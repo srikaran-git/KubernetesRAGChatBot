@@ -1,5 +1,6 @@
+from typing import list
+
 import logfire
-from typing import List
 
 
 def _chunk_end(text: str, start: int, chunk_size: int) -> int:
@@ -22,7 +23,8 @@ def chunk_text(
     text: str,
     chunk_size: int = 1200,
     chunk_overlap: int = 150,
-) -> List[str]:
+) -> list[str]:
+
     """Split text into character windows with a configurable sliding overlap."""
     with logfire.span("✂️ Text Chunking", text_length=len(text)):
         if not text.strip():
@@ -32,7 +34,7 @@ def chunk_text(
         if not 0 <= chunk_overlap < chunk_size:
             raise ValueError("chunk_overlap must be at least 0 and smaller than chunk_size")
 
-        chunks: List[str] = []
+        chunks: list[str] = []
         start = 0
         text_length = len(text)
 

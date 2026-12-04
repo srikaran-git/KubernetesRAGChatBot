@@ -8,7 +8,7 @@
 # (evals/results/pipeline_results.json). Re-running resumes: samples that already
 # have a response are skipped, only missing / failed ones are called again.
 #
-# Guardrails evaluation has intentionally been removed from this pipeline.
+# Labeled guardrail cases use the same endpoint and checkpoint file.
 # The request asks the backend to cap LLM output at 2048 tokens.
 # ─────────────────────────────────────────────────────────────────────────────
  
@@ -16,6 +16,7 @@ import time
 import copy
 import json
 import os
+from uuid import uuid4
 import requests
 import logfire
  
@@ -24,9 +25,14 @@ from evals.checkpoint import (
     save_pipeline_sample,
     clear_pipeline_samples,
 )
+from evals.guardrails_eval import (
+    API_URL,
+    GUARDRAIL_STEP,
+    compute_guardrails_metrics,
+    evaluate_guardrail_case,
+    guardrail_outcome,
+)
  
- 
-API_URL = "http://localhost:8000/query"
  
 # Maximum number of tokens the backend LLM should generate.
 MAX_OUTPUT_TOKENS = 2048
@@ -49,8 +55,9 @@ def detect_tool(thought_process: list) -> str:
     """
     Maps the thought_process list from the /query response to a tool name.
  
-    Guardrails are intentionally NOT handled here.
     """
+    if any(step.casefold() == GUARDRAIL_STEP for step in thought_process):
+        return "guardrails"
     joined = " ".join(thought_process).lower()
  
     if (
@@ -68,6 +75,19 @@ def detect_tool(thought_process: list) -> str:
  
 def _sid(sample: dict, i: int) -> str:
     return str(sample.get("id", i))
+
+
+def _restore_guardrail(sample: dict, cached: dict) -> bool:
+    sample.pop("error", None)
+    blocked = cached.get("actual_blocked")
+    if cached.get("input") != sample["input"] or not isinstance(blocked, bool):
+        sample.update(actual_blocked=None, result=None)
+        return False
+    sample.update(
+        actual_blocked=blocked,
+        result=guardrail_outcome(sample["expected_blocked"], blocked),
+    )
+    return True
  
  
 def _query_one(sample: dict, i: int, n: int) -> bool:
@@ -82,7 +102,8 @@ def _query_one(sample: dict, i: int, n: int) -> bool:
         try:
             payload = {
                 "q": question,
-                "thread_id": f"eval_run_{i}",
+                # A fresh evaluation must not inherit this question's previous answer.
+                "thread_id": f"eval_run_{i}_{uuid4().hex}",
                 "max_tokens": MAX_OUTPUT_TOKENS,
             }
  
@@ -131,20 +152,19 @@ def _query_one(sample: dict, i: int, n: int) -> bool:
  
 def run_pipeline(golden_dataset: dict, progress_callback=None, resume: bool = True) -> dict:
     """
-    Enrich every RAG sample with a live API response.
+    Collect RAG responses and evaluate the dataset's labeled guardrail cases.
  
     resume=True  → reuse responses saved by an earlier (possibly interrupted)
                    run; only missing / failed samples hit the API.
     resume=False → discard saved responses and start fresh.
  
-    Returns a deep copy containing:
-      - actual_response
-      - actual_contexts
-      - actual_tools_called
+    Returns a deep copy with RAG responses, per-case guardrail decisions,
+    and aggregate guardrail metrics when the dataset includes labeled cases.
     """
     dataset = copy.deepcopy(golden_dataset)
     samples = dataset["rag_samples"]
-    n = len(samples)
+    guardrails = dataset.get("guardrails_samples", [])
+    n = len(samples) + len(guardrails)
  
     if not resume:
         clear_pipeline_samples()
@@ -183,6 +203,28 @@ def run_pipeline(golden_dataset: dict, progress_callback=None, resume: bool = Tr
             # Only throttle after real API calls.
             if not from_cache and i < n - 1:
                 time.sleep(DELAY_BETWEEN_CALLS)
+
+        for i, case in enumerate(guardrails, start=len(samples)):
+            key = f"guardrail:{case['id']}"
+            if progress_callback:
+                progress_callback(i, n, case["input"], "calling")
+            from_cache = _restore_guardrail(case, saved.get(key, {}))
+            if not from_cache:
+                case.update(evaluate_guardrail_case(case, API_URL, REQUEST_TIMEOUT))
+                if case["actual_blocked"] is not None:
+                    save_pipeline_sample(
+                        key, {"input": case["input"], "actual_blocked": case["actual_blocked"]}
+                    )
+            if progress_callback:
+                if case["actual_blocked"] is None:
+                    progress_callback(i, n, case["input"], "error", case["error"])
+                else:
+                    progress_callback(i, n, case["input"], "done", case["result"])
+            if not from_cache and i < n - 1:
+                time.sleep(DELAY_BETWEEN_CALLS)
+
+    if guardrails:
+        dataset["guardrails_metrics"] = compute_guardrails_metrics(guardrails)
  
     return dataset
  
@@ -202,6 +244,13 @@ def load_saved_dataset(golden_dataset: dict) -> tuple[dict, int]:
             for field in _SAVED_FIELDS:
                 sample[field] = cached[field]
             ok += 1
+
+    guardrails = dataset.get("guardrails_samples", [])
+    for case in guardrails:
+        if _restore_guardrail(case, saved.get(f"guardrail:{case['id']}", {})):
+            ok += 1
+    if guardrails:
+        dataset["guardrails_metrics"] = compute_guardrails_metrics(guardrails)
  
     return dataset, ok
  

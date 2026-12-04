@@ -34,7 +34,7 @@ def parse_pdf(file_path: str) -> str:
                             fallback_text = page.extract_text() or ""
                             if fallback_text.strip():
                                 text_parts.append(fallback_text)
-                except Exception as plumber_err:
+                except Exception as plumber_err:  # noqa: BLE001
                     logfire.warning(f"pdfplumber fallback failed: {plumber_err}")
 
             full_text = "\n".join(text_parts)

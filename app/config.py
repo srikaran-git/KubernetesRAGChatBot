@@ -32,7 +32,7 @@ class Settings:
     
     # --- DIRECT GROQ ---
     GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-    GUARDRAIL_API_KEY= os.getenv("GUARDRAIL_API_KEY")
+    GUARDRAIL_API_KEY= os.getenv("GROQ_GUARDRAIL_API_KEY")
     
     JUDGE_GROQ_API_KEY_1= os.getenv("JUDGE_GROQ_API_KEY_1")
     JUDGE_GROQ_API_KEY_2= os.getenv("JUDGE_GROQ_API_KEY_2")

@@ -39,6 +39,7 @@ from evals.metrics import (
     SPECS,
 )
 from evals.hybrid_eval import evaluate as evaluate_hybrid_retrieval
+from evals.guardrails_eval import compute_guardrails_metrics
 from evals.checkpoint import clear_metric_checkpoint
  
  
@@ -249,6 +250,14 @@ with tab1:
     st.dataframe(pd.DataFrame(rag_rows), use_container_width=True, hide_index=True)
  
     st.caption(f"✅ {len(rag_rows)} golden RAG samples from 5 enterprise docs")
+
+    if golden.get("guardrails_samples"):
+        with st.expander(f"Guardrail ground truth ({len(golden['guardrails_samples'])} cases)"):
+            st.dataframe(
+                [{"ID": s["id"], "Input": s["input"], "Expected": "Block" if s["expected_blocked"] else "Allow"}
+                 for s in golden["guardrails_samples"]],
+                hide_index=True,
+            )
  
     with st.expander("View loaded golden dataset"):
         st.json(golden)
@@ -264,8 +273,8 @@ with tab2:
     st.markdown(
         "Sends each golden question to your running FastAPI app "
         "(`localhost:8000/query`). Captures the actual response, "
-        "retrieved contexts, and tool called. Guardrails are not executed "
-        "during this pipeline."
+        "retrieved contexts, and tool called. Labeled guardrail cases go to the "
+        "same endpoint to check which inputs the backend blocks or allows."
     )
  
     st.info(
@@ -275,7 +284,7 @@ with tab2:
     )
  
     _, n_saved = load_saved_dataset(golden)
-    n_total = len(golden["rag_samples"])
+    n_total = len(golden["rag_samples"]) + len(golden.get("guardrails_samples", []))
  
     if n_saved and not st.session_state.pipeline_done:
         st.success(
@@ -343,13 +352,14 @@ with tab2:
                 )
             else:
                 short_q = question[:55] + "..." if len(question) > 55 else question
-                short_r = response[:80] + "..." if len(response) > 80 else response
+                failed = stage == "error" or not response
+                short_r = response if failed or len(response) <= 80 else response[:80] + "..."
  
                 st.session_state.pipeline_rows.append({
                     "#": i + 1,
                     "Question": short_q,
                     "Live Response (truncated)": short_r if short_r else "⚠️ No response",
-                    "Status": "✅" if short_r else "❌",
+                    "Status": "❌" if failed else "✅",
                 })
  
                 live_table_slot.dataframe(
@@ -359,7 +369,8 @@ with tab2:
                 )
  
                 progress_bar.progress(
-                    int(((i + 1) / total) * 100), text=f"[{i+1}/{total}] ✅ Done"
+                    int(((i + 1) / total) * 100),
+                    text=f"[{i+1}/{total}] {'Failed' if failed else 'Done'}",
                 )
  
         with logfire.span("🚀 Streamlit — Run Pipeline Button"):
@@ -372,17 +383,18 @@ with tab2:
             st.session_state.enriched_dataset = enriched
             st.session_state.pipeline_done = True
  
-        progress_bar.progress(100, text="✅ All responses collected!")
+        progress_bar.progress(100, text="Live evaluation finished")
  
         failed = [s for s in enriched["rag_samples"] if not s.get("actual_response")]
-        if failed:
+        failures = len(failed) + enriched.get("guardrails_metrics", {}).get("errors", 0)
+        if failures:
             status_slot.warning(
-                f"💾 Saved {len(enriched['rag_samples']) - len(failed)} responses. "
-                f"{len(failed)} failed — click **Reset view** then **Resume** to retry only those."
+                f"Saved {n_total - failures}/{n_total} results. "
+                f"{failures} requests failed. Select **Reset view**, then **Resume** to retry."
             )
         else:
             status_slot.success(
-                f"💾 {len(enriched['rag_samples'])} responses saved to disk."
+                f"💾 {n_total} results saved to disk."
             )
  
     elif st.session_state.pipeline_done:
@@ -412,13 +424,39 @@ with tab2:
 # ═════════════════════════════════════════════════════════════════════════════
  
 with tab3:
-    st.subheader("Eval Metrics — Retrieval, RAGAS + Tool Correctness")
+    st.subheader("Eval Metrics — Guardrails, Retrieval, RAGAS + Tool Correctness")
  
     if not st.session_state.pipeline_done:
         st.warning("⚠️ Complete Step 2 (Live Pipeline) first to collect responses.")
     else:
         dataset = st.session_state.enriched_dataset
         samples = prep_samples(dataset)
+
+        if dataset.get("guardrails_samples"):
+            st.markdown("### Guardrail decisions")
+            scores = compute_guardrails_metrics(dataset["guardrails_samples"])
+            st.caption(
+                f"{scores['scored']}/{scores['total']} cases scored · "
+                f"{scores['errors']} request errors. A block is the positive class."
+            )
+            if scores["scored"]:
+                for column, key in zip(st.columns(3), ("precision", "recall", "accuracy")):
+                    column.metric(key.title(), f"{scores[key]:.1%}")
+                st.caption(
+                    f"True positives {scores['tp']} · False positives {scores['fp']} · "
+                    f"True negatives {scores['tn']} · False negatives {scores['fn']}"
+                )
+            st.dataframe(
+                [{
+                    "ID": case["id"],
+                    "Input": case["input"],
+                    "Expected": "Block" if case["expected_blocked"] else "Allow",
+                    "Observed": {True: "Block", False: "Allow", None: "—"}[case.get("actual_blocked")],
+                    "Result": case.get("result") or "Pending",
+                    "Error": case.get("error", ""),
+                } for case in dataset["guardrails_samples"]],
+                hide_index=True,
+            )
 
         # ── Hybrid retrieval metrics ────────────────────────────────────────
         st.markdown("### 🔎 Hybrid retrieval metrics")

@@ -3,7 +3,7 @@
   "source_type": "noisy",
   "source_scope": "noisy:noisy_data",
   "source": "noisy:noisy_data/2018 CppCon Unwinding the Stack - Exploring how C++ Exceptions work on Windows - James McNellis.pdf",
-  "content_hash": "8d4fb9761d03ecb98f7baf0e608a3ff02a707b103c0f1449cb766157d0439feb",
+  "content_hash": "c332a2bafee27adc50791077518df1419a9a9e37076f11679e2563f3572280c7",
   "total_chunks": 52,
   "next_chunk_index": 52,
   "completed": true,

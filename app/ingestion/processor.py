@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Optional
 
@@ -94,7 +95,7 @@ def source_key(source_type: str, filename: str) -> str:
     return f"{source_type.strip()}/{filename.strip()}"
 
 
-def infer_source_type(path_name: str, explicit_source_type: Optional[str]) -> str:
+def infer_source_type(path_name: str, explicit_source_type: Optional[str]) -> str:  # noqa: UP045
     """Use an explicit category when supplied, otherwise infer a stable one."""
     if explicit_source_type:
         return explicit_source_type
@@ -124,20 +125,31 @@ def checkpoint_path(source_key: str) -> Path:
     checkpoint_dir = PROCESSED_DATA_DIR / "checkpoints"
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
-    return checkpoint_dir / f"{label}_{digest}.checkpoint.json"
+    path = checkpoint_dir / f"{label}_{digest}.checkpoint.json"
+    if os.name == "nt":
+        absolute = str(path.absolute())
+        if len(absolute.encode("utf-16-le")) // 2 >= 260:
+            if absolute.startswith("\\\\"):
+                return Path("\\\\?\\UNC\\" + absolute[2:])
+            return Path("\\\\?\\" + absolute)
+    return path
 
 
 def save_json_atomically(path: Path, data: dict) -> None:
     """Write JSON through a temporary file to avoid partial checkpoint files."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = path.with_suffix(path.suffix + ".tmp")
-
-    with temporary_path.open("w", encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=2)
-        file.flush()
-        os.fsync(file.fileno())
-
-    os.replace(temporary_path, path)
+    file = tempfile.NamedTemporaryFile(  # noqa: SIM115
+        mode="w", encoding="utf-8", dir=path.parent, suffix=".tmp", delete=False
+    )
+    temporary_path = Path(file.name)
+    try:
+        with file:
+            json.dump(data, file, ensure_ascii=False, indent=2)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary_path, path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def load_checkpoint(path: Path) -> Optional[dict]:

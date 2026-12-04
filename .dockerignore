@@ -1,0 +1,9 @@
+# Only application code, dependency declarations and offline test inputs are needed.
+**
+!requirements.txt
+!app/**/*.py
+!ui/*.py
+!tests/*.py
+!evals/*.py
+!evals/golden_dataset.json
+!evals/golden_dataset.resolved.json

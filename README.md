@@ -118,13 +118,13 @@ Do not commit `.env`; it is ignored by Git.
 ## Ingest documents
 
 ```powershell
-python -m app.ingestion.processor DATA
+uv run --locked python -m app.ingestion.processor DATA
 ```
 
 Use `--wipe` only when you intentionally want to delete and recreate the configured hybrid collection.
 
 ```powershell
-python -m app.ingestion.processor DATA --wipe
+uv run python -m app.ingestion.processor DATA --wipe
 ```
 
 ## Run the application
@@ -132,27 +132,45 @@ python -m app.ingestion.processor DATA --wipe
 Start FastAPI:
 
 ```powershell
-python -m uvicorn app.main:app --reload --port 8000
+uv run python -m uvicorn app.main:app --reload --port 8000
 ```
 
 Then start the local Streamlit interface in another terminal:
 
 ```powershell
-python -m streamlit run ui/app.py
+uv run python -m streamlit run ui/app.py
 ```
 
 Open `http://127.0.0.1:8000/docs` for the API schema while the backend is running.
 
+## Run with Docker Compose
+
+Configure the provider credentials and Qdrant endpoint in `.env` as described above. The endpoint must be reachable from the API container. With Docker Compose v2 installed, run this from the repository root.
+
+```sh
+docker compose up --build -d --wait
+```
+
+Open the [chat interface](http://127.0.0.1:8501) or the [API docs](http://127.0.0.1:8000/docs). To index documents into the configured collection, run the ingestion CLI in the API container. Compose mounts `DATA/` read-only and keeps ingestion checkpoints in a named volume.
+
+```sh
+docker compose exec api python -m app.ingestion.processor DATA
+```
+
+Use `docker compose logs -f api` to follow backend logs and `docker compose down` to stop both services.
+
 ## Run tests
 
 ```powershell
-python -m pytest tests -q
+uv run python -m pytest tests -q
 ```
+
+GitHub Actions builds the application image on pushes and pull requests, runs the unit suite with container networking disabled, and checks that the Streamlit container can reach the API. CI uses placeholder credentials for startup.
 
 `test_judge.py` is an optional manual connectivity check. It makes a real Groq API request only when run directly:
 
 ```powershell
-python test_judge.py
+uv run python test_judge.py
 ```
 
 ## Run evaluations
@@ -160,7 +178,9 @@ python test_judge.py
 Start the backend first, then run:
 
 ```powershell
-python -m streamlit run evals/app.py
+uv run python -m streamlit run evals/app.py
 ```
 
 Evaluation checkpoints are saved under `evals/results/`. Rerun the pipeline after changing the model, input data, or retrieval configuration.
+
+Step 2 also sends six labeled guardrail cases to the backend. Step 3 shows each expected and observed decision, the confusion matrix counts, precision, recall, and accuracy. Request errors are excluded from scoring. Resume the live pipeline to retry missing decisions, or select **Start fresh** to evaluate a changed guardrail policy.

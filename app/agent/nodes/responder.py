@@ -3,7 +3,6 @@ import logfire
 from app.agent.state import AgentState
 from app.gateway import extract_cache_status, portkey_client
 
-
 MAX_HISTORY_MESSAGES = 12
 MAX_HISTORY_CHARS = 12_000
 MAX_CONTEXT_CHARS = 16_000

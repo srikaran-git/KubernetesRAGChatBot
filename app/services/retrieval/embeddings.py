@@ -44,6 +44,7 @@ api_keys: list[str] = []
 current_idx: int = 0
 cooldown_until: dict[int, float] = {}   # key index -> unix time it becomes usable again
 state_lock = threading.RLock()
+rejected_keys: set[int] = set()
 
 
 # ── API key handling ───────────────────────────────────────────────────────────
@@ -100,6 +101,13 @@ def is_rate_limit(e: Exception) -> bool:
     )
 
 
+def is_auth_rejection(error: Exception) -> bool:
+    message = str(error).lower()
+    return any(marker in message for marker in (
+        "401 unauthenticated", "api_key_invalid", "api key not valid",
+    ))
+
+
 def build_model(key: str):
     return GoogleGenerativeAIEmbeddings(
         model=GEMINI_MODEL,
@@ -118,19 +126,22 @@ def switch_key() -> None:
     wait = 0.0
     with state_lock:
         n = len(api_keys)
+        usable = [i for i in range(n) if i not in rejected_keys]
+        if not usable:
+            raise RuntimeError("Gemini rejected all embedding keys. Update GEMINI_API_KEY and its fallbacks.")
         now = time.time()
         idx = None
 
         # Prefer the next key in order that is not cooling down.
         for step in range(1, n + 1):
             candidate = (current_idx + step) % n
-            if cooldown_until.get(candidate, 0) <= now:
+            if candidate not in rejected_keys and cooldown_until.get(candidate, 0) <= now:
                 idx = candidate
                 break
 
         if idx is None:
             # All keys are cooling down -> wait for the soonest one.
-            idx = min(range(n), key=lambda i: cooldown_until.get(i, 0))
+            idx = min(usable, key=lambda i: cooldown_until.get(i, 0))
             wait = max(0.0, cooldown_until.get(idx, 0) - now) + 1
             logfire.warning(f"All {n} Gemini API keys are rate limited — waiting {wait:.0f}s.")
 
@@ -138,6 +149,8 @@ def switch_key() -> None:
         time.sleep(wait)   # sleep WITHOUT holding the lock
 
     with state_lock:
+        if idx in rejected_keys:
+            return
         current_idx = idx
         active_model = build_model(api_keys[idx])
         logfire.info(f"Switched to Gemini API key #{idx + 1}/{len(api_keys)}.")
@@ -153,6 +166,7 @@ def init():
             return
 
         api_keys = collect_api_keys()
+        rejected_keys.clear()
         if not api_keys:
             raise RuntimeError("No Gemini API keys configured.")
 
@@ -172,6 +186,10 @@ def init():
                 return
             except Exception as e:
                 last_error = e
+                if is_auth_rejection(e):
+                    rejected_keys.add(idx)
+                    logfire.warning(f"Gemini rejected embedding key #{idx + 1}.")
+                    continue
                 if is_rate_limit(e):
                     cooldown_until[idx] = time.time() + KEY_COOLDOWN
                 logfire.warning(f"Gemini probe failed for key #{idx + 1}: {e}")
@@ -211,7 +229,7 @@ def normalize(vec: list[float]) -> list[float]:
 def call_with_failover(method: str, payload, **kwargs):
     """
     Call `embed_query` / `embed_documents` on the active Gemini model.
-    On a rate-limit error, bench the current key and switch to the next one.
+    Cool down rate-limited keys and skip rejected credentials for this process.
     Extra kwargs (e.g. task_type) are forwarded to the underlying call.
     """
     failovers = 0
@@ -219,9 +237,19 @@ def call_with_failover(method: str, payload, **kwargs):
         with state_lock:
             model = active_model
             key_idx = current_idx
+            rejected = key_idx in rejected_keys
+        if rejected:
+            switch_key()
+            continue
         try:
             return getattr(model, method)(payload, **kwargs)
         except Exception as e:
+            if is_auth_rejection(e):
+                with state_lock:
+                    rejected_keys.add(key_idx)
+                logfire.warning(f"Gemini rejected embedding key #{key_idx + 1}.")
+                switch_key()
+                continue
             if not is_rate_limit(e):
                 logfire.error(f"Gemini embedding failed: {e}")
                 raise

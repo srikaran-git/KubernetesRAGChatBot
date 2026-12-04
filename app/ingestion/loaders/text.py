@@ -1,5 +1,6 @@
 import logfire
 
+
 def parse_text(file_path: str):
     """
     Parses plain text files.
@@ -10,4 +11,4 @@ def parse_text(file_path: str):
                 return f.read()
         except Exception as e:
             logfire.error(f"❌ Text Parse Failed: {e}")
-            raise e
+            raise e  # noqa: TRY201

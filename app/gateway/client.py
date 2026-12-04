@@ -1,9 +1,7 @@
-import logfire
-from portkey_ai import Portkey, createHeaders, PORTKEY_GATEWAY_URL
 from langchain_openai import ChatOpenAI
+from portkey_ai import PORTKEY_GATEWAY_URL, Portkey, createHeaders
 
 from app.config import settings
-
 
 # The saved Portkey config owns virtual keys, fallback targets, and model
 # overrides. Do not encode a virtual-key slug in the model name here: an

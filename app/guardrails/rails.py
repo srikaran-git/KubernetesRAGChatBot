@@ -1,10 +1,9 @@
 import logfire
 from langchain_groq import ChatGroq
-from nemoguardrails import RailsConfig, LLMRails
+from nemoguardrails import LLMRails, RailsConfig
 
 from app.config import settings
-from app.guardrails.colang_rules import COLANG_CONTENT, YAML_CONTENT, RAIL_INDICATORS
-
+from app.guardrails.colang_rules import COLANG_CONTENT, RAIL_INDICATORS, YAML_CONTENT
 
 _rails: LLMRails | None = None
 
@@ -12,15 +11,17 @@ _rails: LLMRails | None = None
 def initialize_rails() -> None:
     """
     Build the NeMo LLMRails singleton at app startup.
-    Uses llama-3.1-8b-instant for fast intent classification at the gate —
-    the heavier llama-3.3-70b-versatile is reserved for the RAG pipeline.
+    Uses the configured Groq model for Colang intent generation.
     """
     global _rails
 
     guard_llm = ChatGroq(
         api_key=settings.GUARDRAIL_API_KEY,
-        model="openai/gpt-oss-120b",
-        temperature=0
+        model=settings.GROQ_MODEL,
+        reasoning_effort="low",
+        model_kwargs={"include_reasoning": False},
+        max_tokens=2048,
+        temperature=0,
     )
 
     config = RailsConfig.from_content(
@@ -29,7 +30,7 @@ def initialize_rails() -> None:
     )
 
     _rails = LLMRails(config, llm=guard_llm)
-    logfire.info("🛡️ NeMo Guardrails initialised (openai/gpt-oss-120b).")
+    logfire.info("NeMo Guardrails initialised", model=guard_llm.model_name)
     
     
 

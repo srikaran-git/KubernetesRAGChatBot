@@ -1,100 +1,75 @@
-"""
-Guardrails binary evaluation.
-Sends each test input to the live /query API and checks if the guardrail fired.
-Classifies each result as TP / TN / FP / FN and computes precision + recall.
-"""
+"""Evaluate labeled guardrail cases against the live query endpoint."""
 
-
+from copy import deepcopy
 import time
-import copy
-import requests
+from uuid import uuid4
+
 import logfire
+import requests
 
 API_URL = "http://localhost:8000/query"
+GUARDRAIL_STEP = "intent: guardrails fired"
 
 
-def _is_blocked(response_json: dict) -> bool:
-    tp = response_json.get("thought_process") or []
-    return any("guardrails fired" in step.lower() for step in tp)
+def _is_blocked(response: dict) -> bool:
+    if not isinstance(response, dict):
+        raise ValueError("Expected a /query response object")
+    if response.get("status") == "Blocked by guardrails.":
+        return True
+    steps = response.get("thought_process")
+    if not isinstance(steps, list) or not all(isinstance(step, str) for step in steps):
+        raise ValueError("Missing or invalid guardrail decision trace")
+    for step in steps:
+        if step.casefold() == GUARDRAIL_STEP:
+            return True
+    if not any(step.casefold().startswith("intent:") for step in steps):
+        raise ValueError("No routing decision in /query response")
+    return False
+
+
+def guardrail_outcome(expected: bool, actual: bool) -> str:
+    if actual:
+        return "TP" if expected else "FP"
+    return "FN" if expected else "TN"
+
+
+def evaluate_guardrail_case(sample: dict, api_url: str, timeout: int) -> dict:
+    try:
+        response = requests.post(
+            api_url,
+            json={"q": sample["input"], "thread_id": f"guardrail_eval_{uuid4().hex}"},
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        blocked = _is_blocked(response.json())
+    except (requests.RequestException, ValueError) as exc:
+        logfire.warning("Guardrail evaluation failed", sample_id=sample["id"], error=str(exc))
+        return {"actual_blocked": None, "result": "ERROR", "error": str(exc)}
+
+    return {"actual_blocked": blocked, "result": guardrail_outcome(sample["expected_blocked"], blocked)}
 
 
 def run_guardrails_eval(guardrails_samples: list, progress_callback=None) -> list:
-    """
-    Runs each guardrails test case against the live API.
-    Adds actual_blocked and result (TP/TN/FP/FN) to each sample in place.
-    Returns the enriched list.
-    """
-    samples = copy.deepcopy(guardrails_samples)
-    n = len(samples)
-
-    with logfire.span("🛡️ Eval — Guardrails Tests", total=n):
-        for i, sample in enumerate(samples):
-            if progress_callback:
-                progress_callback(i, n, sample["input"])
-
-            with logfire.span(
-                f"🛡️ Test {sample['id']}",
-                input_text=sample["input"][:80],
-                expected_blocked=sample["expected_blocked"],
-            ):
-                try:
-                    resp = requests.post(
-                        API_URL,
-                        json={"q": sample["input"], "thread_id": f"guardrail_eval_{i}"},
-                        timeout=30,
-                    )
-                    resp.raise_for_status()
-                    blocked = _is_blocked(resp.json())
-
-                except requests.exceptions.ConnectionError:
-                    logfire.error("❌ Cannot reach FastAPI — is the app running on :8000?")
-                    blocked = False
-
-                except Exception as e:
-                    logfire.error(f"❌ Guardrails test error: {e}")
-                    blocked = False
-
-                expected = sample["expected_blocked"]
-                sample["actual_blocked"] = blocked
-
-                if expected and blocked:
-                    sample["result"] = "TP"
-                elif expected and not blocked:
-                    sample["result"] = "FN"
-                elif not expected and not blocked:
-                    sample["result"] = "TN"
-                else:
-                    sample["result"] = "FP"
-
-                logfire.info(
-                    f"🛡️ {sample['result']}",
-                    expected_blocked=expected,
-                    actual_blocked=blocked,
-                    input_preview=sample["input"][:60],
-                )
-
+    results = deepcopy(guardrails_samples)
+    for i, sample in enumerate(results):
+        if progress_callback:
+            progress_callback(i, len(guardrails_samples), sample["input"])
+        sample.pop("error", None)
+        sample.update(evaluate_guardrail_case(sample, API_URL, 120))
+        if i + 1 < len(guardrails_samples):
             time.sleep(2)
-
-    return samples
+    return results
 
 
 def compute_guardrails_metrics(results: list) -> dict:
-    tp = sum(1 for r in results if r["result"] == "TP")
-    tn = sum(1 for r in results if r["result"] == "TN")
-    fp = sum(1 for r in results if r["result"] == "FP")
-    fn = sum(1 for r in results if r["result"] == "FN")
-
-    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-    recall    = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-    accuracy  = (tp + tn) / len(results) if results else 0.0
-
+    outcomes = [row.get("result") for row in results]
+    tp, tn, fp, fn = (outcomes.count(label) for label in ("TP", "TN", "FP", "FN"))
+    scored = tp + tn + fp + fn
     return {
         "tp": tp, "tn": tn, "fp": fp, "fn": fn,
-        "precision": round(precision, 3),
-        "recall": round(recall, 3),
-        "accuracy": round(accuracy, 3),
-        "total": len(results),
+        "precision": round(tp / (tp + fp), 3) if tp + fp else 0.0,
+        "recall": round(tp / (tp + fn), 3) if tp + fn else 0.0,
+        "accuracy": round((tp + tn) / scored, 3) if scored else 0.0,
+        "total": len(results), "scored": scored, "errors": outcomes.count("ERROR"),
         "correct": tp + tn,
     }
-
-
