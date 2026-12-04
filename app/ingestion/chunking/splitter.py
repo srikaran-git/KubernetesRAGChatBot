@@ -1,9 +1,8 @@
-from typing import list
 
 import logfire
 
 
-def _chunk_end(text: str, start: int, chunk_size: int) -> int:
+def _chunk_end(text: str, start: int, chunk_size: int, chunk_overlap: int) -> int:
     """Choose the last whitespace boundary in a chunk window when possible."""
     window_end = min(start + chunk_size, len(text))
     if window_end == len(text):
@@ -11,7 +10,8 @@ def _chunk_end(text: str, start: int, chunk_size: int) -> int:
 
     # Prefer a natural boundary, but do not make a chunk much shorter merely
     # because an early space/newline happens to exist.
-    search_start = start + (chunk_size // 2)
+    # A boundary must also leave enough room for the window to advance.
+    search_start = start + max(chunk_size // 2, chunk_overlap + 1)
     boundary = max(
         text.rfind("\n", search_start, window_end),
         text.rfind(" ", search_start, window_end),
@@ -39,7 +39,7 @@ def chunk_text(
         text_length = len(text)
 
         while start < text_length:
-            end = _chunk_end(text, start, chunk_size)
+            end = _chunk_end(text, start, chunk_size, chunk_overlap)
             chunk = text[start:end].strip()
             if chunk:
                 chunks.append(chunk)
@@ -47,8 +47,6 @@ def chunk_text(
             if end >= text_length:
                 break
 
-            # Advance less than one full window so the final 150 characters of
-            # the previous window become the beginning of the next one.
             start = end - chunk_overlap
             while start < text_length and text[start].isspace():
                 start += 1

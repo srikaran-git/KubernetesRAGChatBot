@@ -8,15 +8,16 @@ from evals.guardrails_eval import compute_guardrails_metrics, run_guardrails_eva
 
 
 def reply(*steps):
-    return Mock(json=lambda: {"thought_process": list(steps), "answer": "Response"})
+    route = "guardrails" if "Intent: Guardrails Fired" in steps else "retrieve_documents"
+    return Mock(json=lambda: {"thought_process": list(steps), "answer": "Response", "route": route})
 
 
 def test_repeated_rag_query_starts_a_new_conversation(monkeypatch):
     post = Mock(return_value=reply("Intent: Technical"))
     monkeypatch.setattr(requests, "post", post)
     sample = {"question": "How do I start Redis?"}
-    assert pipeline._query_one(sample, 0, 1)
-    assert pipeline._query_one(sample, 0, 1)
+    assert pipeline._query_one(sample, 0, 1, pipeline.uuid4().hex)
+    assert pipeline._query_one(sample, 0, 1, pipeline.uuid4().hex)
     threads = [call.kwargs["json"]["thread_id"] for call in post.call_args_list]
     assert threads[0] != threads[1]
     assert sample["actual_tools_called"] == ["retrieve_documents"]
@@ -39,7 +40,7 @@ def test_guardrail_classification(monkeypatch, expected, step, outcome):
     assert "result" not in sample
 
 
-def test_pipeline_resumes_guardrails_alongside_legacy_rag_results(monkeypatch, tmp_path):
+def test_pipeline_resumes_guardrails_alongside_saved_rag_results(monkeypatch, tmp_path):
     monkeypatch.setattr(checkpoint, "PIPELINE_FILE", tmp_path / "results.json")
     monkeypatch.setattr(pipeline.time, "sleep", lambda delay: None)
     golden = {
@@ -52,6 +53,7 @@ def test_pipeline_resumes_guardrails_alongside_legacy_rag_results(monkeypatch, t
     checkpoint.save_pipeline_sample(1, {
         "question": "RAG question", "actual_response": "Cached answer",
         "actual_contexts": [], "actual_tools_called": ["retrieve_documents"],
+        "actual_route": "retrieve_documents",
     })
     post = Mock(side_effect=[
         reply("Intent: Technical"), requests.Timeout("timed out"), reply("Intent: Guardrails Fired"),

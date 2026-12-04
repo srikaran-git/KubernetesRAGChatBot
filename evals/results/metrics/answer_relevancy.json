@@ -1,97 +1,97 @@
 {
   "metric": "answer_relevancy",
-  "updated_at": "2026-12-03T23:19:44",
+  "updated_at": "2026-11-16T17:30:32",
   "last_error": null,
   "rows": {
     "1": {
       "question": "How do you start Redis for a Kubernetes work queue?",
-      "score": 0.9949,
-      "fp": "f4f38a87ac9fa967",
-      "scored_at": "2026-12-03T23:09:15"
+      "score": 0.9255,
+      "fp": "777d8bc5750819da",
+      "scored_at": "2026-11-16T17:19:29"
     },
     "2": {
       "question": "What does the parallelism field do in the Kubernetes job-wq-2 manifest?",
       "score": 0.8522,
-      "fp": "bfcab751c545d02c",
-      "scored_at": "2026-12-03T23:10:00"
+      "fp": "1df4f930ff7378e4",
+      "scored_at": "2026-11-16T17:20:16"
     },
     "3": {
       "question": "How do you fill the Redis work queue with tasks using the CLI?",
       "score": 0.9867,
-      "fp": "de7edfa0ee17ca57",
-      "scored_at": "2026-12-03T23:10:45"
+      "fp": "13ec030465964275",
+      "scored_at": "2026-11-16T17:21:05"
     },
     "4": {
       "question": "What is the difference between HPA and VPA in Kubernetes?",
       "score": 0.6898,
-      "fp": "d93b111b702db2ed",
-      "scored_at": "2026-12-03T23:11:30"
+      "fp": "b42f2c2dae524267",
+      "scored_at": "2026-11-16T17:21:54"
     },
     "5": {
       "question": "How do you install the Metrics Server for Kubernetes pod autoscaling?",
-      "score": 0.9967,
-      "fp": "e84698eb2db1f3a4",
-      "scored_at": "2026-12-03T23:12:15"
+      "score": 0.9376,
+      "fp": "1f6550544fd7f422",
+      "scored_at": "2026-11-16T17:22:41"
     },
     "6": {
       "question": "Which kubectl commands confirm that the Metrics Server is collecting data?",
-      "score": 0.6878,
-      "fp": "cfd599ee9fca1684",
-      "scored_at": "2026-12-03T23:12:59"
+      "score": 0.746,
+      "fp": "86b415ef76ec6d56",
+      "scored_at": "2026-11-16T17:23:29"
     },
     "7": {
       "question": "What Databricks CLI command retrieves the details of a specific job?",
       "score": 0.9701,
-      "fp": "3619d69b3011be5b",
-      "scored_at": "2026-12-03T23:13:45"
+      "fp": "424bc5a25d4283e3",
+      "scored_at": "2026-11-16T17:24:17"
     },
     "8": {
       "question": "When should you use the Databricks REST API instead of the CLI or SDK?",
-      "score": 0.9929,
-      "fp": "46c6a252d6de72d9",
-      "scored_at": "2026-12-03T23:14:30"
+      "score": 0.8665,
+      "fp": "5c976d93d5b076b7",
+      "scored_at": "2026-11-16T17:25:04"
     },
     "9": {
       "question": "What are the three main developer tools for managing Databricks jobs programmatically?",
-      "score": 0.7242,
-      "fp": "6e0f2f99811c885a",
-      "scored_at": "2026-12-03T23:15:15"
+      "score": 0.98,
+      "fp": "586a61b0dd55ec53",
+      "scored_at": "2026-11-16T17:25:50"
     },
     "10": {
       "question": "What are the valid restart policy values for a Kubernetes Job pod?",
-      "score": 0.9483,
-      "fp": "2db854c6e6aea044",
-      "scored_at": "2026-12-03T23:15:59"
+      "score": 0.9908,
+      "fp": "8ee726a2895688c7",
+      "scored_at": "2026-11-16T17:26:36"
     },
     "11": {
       "question": "What are the completions and parallelism fields in a Kubernetes Job spec?",
-      "score": 0.4752,
-      "fp": "f64ae87072cd401d",
-      "scored_at": "2026-12-03T23:16:44"
+      "score": 0.7232,
+      "fp": "918091bb57a45173",
+      "scored_at": "2026-11-16T17:27:22"
     },
     "12": {
       "question": "Which Kubernetes API group does a Job resource belong to?",
-      "score": 0.8228,
-      "fp": "b1d425b51073f674",
-      "scored_at": "2026-12-03T23:17:29"
+      "score": 0.8167,
+      "fp": "eb164304456d80bd",
+      "scored_at": "2026-11-16T17:28:09"
     },
     "13": {
       "question": "How do you start a local Kubernetes cluster using Minikube?",
-      "score": 0.9928,
-      "fp": "8b83da7e756fa949",
-      "scored_at": "2026-12-03T23:18:14"
+      "score": 0.8767,
+      "fp": "0372184399a6b0c3",
+      "scored_at": "2026-11-16T17:28:57"
     },
     "14": {
       "question": "What kubectl command checks the status of a running Kubernetes Job?",
-      "score": 0.9241,
-      "fp": "1faf9d6f5d9cf663",
-      "scored_at": "2026-12-03T23:18:59"
+      "score": 0.9172,
+      "fp": "0cb52c31de9b1643",
+      "scored_at": "2026-11-16T17:29:44"
     },
     "15": {
       "question": "How do you verify that the core Kubernetes components are running after starting Minikube?",
-      "score": 0.8253,
-      "fp": "a7062e92ff14b77c",
-      "scored_at": "2026-12-03T23:19:44"
+      "score": 0.9987,
+      "fp": "41dab781c814ec56",
+      "scored_at": "2026-11-16T17:30:32"
     }
   }
 }

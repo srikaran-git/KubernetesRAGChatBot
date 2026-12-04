@@ -39,6 +39,7 @@ def retrieve_node(state: AgentState):
             )
 
     return {
+        "route": "retrieve_documents",
         "documents": formatted_docs,
         "status": f"Hybrid retrieval found {len(raw_results)} candidates.",
         "plan": state["plan"] + ["Hybrid Retrieval + RRF", "Cross-Encoder Reranking"],

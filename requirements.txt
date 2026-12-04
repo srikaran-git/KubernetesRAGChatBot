@@ -51,7 +51,7 @@ langchain-nvidia-ai-endpoints # LangChain integration with NVIDIA AI Endpoints
 portkey-ai                  # Portkey Gateway for unified LLM routing, fallbacks & observability
 
 # --- EVALUATION (EVALS) ---
-ragas                       # RAG-specific evaluation metrics (Faithfulness, Relevancy, Recall)
+ragas>=0.4.4,<0.5            # 0.4.4 fixes imports with langchain-community 0.4+
 deepeval                    # Pytest-compatible test runner wrapping RAGAS & safety metrics
 langfuse                    # Live production monitoring, tracing & user feedback collection
 

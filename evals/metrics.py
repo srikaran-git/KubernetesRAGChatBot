@@ -207,15 +207,13 @@ def prep_samples(golden_dataset: dict) -> list:
         if not response:
             continue
  
-        raw_contexts = s.get("actual_contexts") or s.get("relevant_contexts") or []
-        # Golden contexts are now structured objects with text, anchors, and
-        # resolved Qdrant IDs. Live API contexts remain strings. RAGAS accepts
-        # text only, so normalize both representations at this boundary.
+        raw_contexts = s.get("actual_contexts") or []
         contexts = []
         for context in raw_contexts[:CONTEXT_LIMIT]:
-            text = str(context.get("text", "")) if isinstance(context, dict) else str(context)
+            text = str(context.get("text") or "") if isinstance(context, dict) else str(context or "")
+            if not text.strip():
+                continue
             contexts.append(text[:CONTEXT_TRUNCATE] if CONTEXT_TRUNCATE else text)
-        contexts = [context for context in contexts if context]
  
         valid.append({**s, "actual_contexts": contexts})
  
@@ -324,7 +322,7 @@ RUN_ORDER = ["tool_correctness", "faithfulness", "answer_relevancy",
  
 def _fp(spec: MetricSpec, inputs: dict) -> str:
     """Fingerprint of everything that influences a score."""
-    return fingerprint({"inputs": inputs, "judge": JUDGE_MODEL if spec.uses_llm else None})
+    return fingerprint({"version": 2, "inputs": inputs, "judge": JUDGE_MODEL if spec.uses_llm else None})
  
  
 def _plan(spec: MetricSpec, samples: list, force: bool = False):
@@ -411,20 +409,27 @@ async def _run_metric(spec: MetricSpec, samples: list, ctx: RunContext) -> pd.Da
     if rows:
         ctx.say(f"▶️ {spec.title}: resuming — {len(rows)}/{total} already saved, {len(todo)} to go.")
  
-    if spec.uses_llm:
+    if spec.uses_llm and ctx._manager is not None:
         ctx.manager.reset()
  
     last_error = None
+    scored_with_judge = False
  
     with logfire.span(f"🧪 Metric — {spec.title}", pending=len(todo), cached=len(rows)):
-        for n, (sid, s, inp, fp) in enumerate(todo):
-            if spec.uses_llm and n > 0:
-                await cooldown(COOLDOWN_MINI, f"{spec.title} sample {len(rows)}", ctx.status_cb)
- 
+        for sid, s, inp, fp in todo:
             ctx.say(f"🧪 {spec.title} — sample {len(rows) + 1}/{total}...")
  
             try:
-                score = await _score_one(spec, inp, ctx) if spec.uses_llm else spec.compute(inp)
+                if inp.get("retrieved_contexts") == []:
+                    score = 0.0
+                    ctx.say(f"{spec.title}: sample {sid} scored 0 because the API returned no evidence.")
+                elif spec.uses_llm:
+                    if scored_with_judge:
+                        await cooldown(COOLDOWN_MINI, f"{spec.title} sample {len(rows)}", ctx.status_cb)
+                    scored_with_judge = True
+                    score = await _score_one(spec, inp, ctx)
+                else:
+                    score = spec.compute(inp)
             except MetricRateLimited as exc:
                 save_metric_checkpoint(spec.key, rows, str(exc))
                 raise

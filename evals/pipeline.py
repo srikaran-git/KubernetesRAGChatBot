@@ -26,13 +26,13 @@ from evals.checkpoint import (
     clear_pipeline_samples,
 )
 from evals.guardrails_eval import (
-    API_URL,
-    GUARDRAIL_STEP,
     compute_guardrails_metrics,
     evaluate_guardrail_case,
     guardrail_outcome,
 )
  
+
+API_URL = os.getenv("EVAL_API_URL", "http://localhost:8000/query")
  
 # Maximum number of tokens the backend LLM should generate.
 MAX_OUTPUT_TOKENS = 2048
@@ -48,29 +48,21 @@ DELAY_BETWEEN_CALLS = 10
  
 REQUEST_TIMEOUT = 120
  
-_SAVED_FIELDS = ("actual_response", "actual_contexts", "actual_tools_called")
+_SAVED_FIELDS = ("actual_response", "actual_contexts", "actual_tools_called", "actual_route")
+_ROUTES = {"retrieve_documents", "direct_answer", "guardrails"}
+
+
+class EvaluationRouteError(RuntimeError):
+    """The running API lacks the structured route required for evaluation."""
  
  
-def detect_tool(thought_process: list) -> str:
-    """
-    Maps the thought_process list from the /query response to a tool name.
- 
-    """
-    if any(step.casefold() == GUARDRAIL_STEP for step in thought_process):
-        return "guardrails"
-    joined = " ".join(thought_process).lower()
- 
-    if (
-        "intent: technical" in joined
-        or "search term:" in joined
-        or "context retrieved" in joined
-    ):
-        return "retrieve_documents"
- 
-    if "conversational" in joined or "memory" in joined:
-        return "direct_answer"
- 
-    return "unknown"
+def _can_resume(cached: dict | None, question: str) -> bool:
+    return bool(
+        cached
+        and cached.get("question") == question
+        and (cached.get("actual_response") or "").strip()
+        and cached.get("actual_route") in _ROUTES
+    )
  
  
 def _sid(sample: dict, i: int) -> str:
@@ -90,7 +82,7 @@ def _restore_guardrail(sample: dict, cached: dict) -> bool:
     return True
  
  
-def _query_one(sample: dict, i: int, n: int) -> bool:
+def _query_one(sample: dict, i: int, n: int, run_id: str) -> bool:
     """Calls /query for one sample. Fills the sample in place. True on success."""
     question = sample["question"]
  
@@ -102,8 +94,7 @@ def _query_one(sample: dict, i: int, n: int) -> bool:
         try:
             payload = {
                 "q": question,
-                # A fresh evaluation must not inherit this question's previous answer.
-                "thread_id": f"eval_run_{i}_{uuid4().hex}",
+                "thread_id": f"eval_{run_id}_{_sid(sample, i)}",
                 "max_tokens": MAX_OUTPUT_TOKENS,
             }
  
@@ -121,14 +112,19 @@ def _query_one(sample: dict, i: int, n: int) -> bool:
             data = resp.json()
  
             raw_answer = data.get("answer") or ""
-            thought_process = data.get("thought_process") or []
+            route = data.get("route")
+            if route not in _ROUTES:
+                raise EvaluationRouteError(
+                    "/query did not report a recognized route. Restart the API with the current code."
+                )
             sources = data.get("sources") or []
  
             sample["actual_response"] = (
                 raw_answer[:RESPONSE_TRUNCATE] if RESPONSE_TRUNCATE else raw_answer
             )
             sample["actual_contexts"] = sources[:5]
-            sample["actual_tools_called"] = [detect_tool(thought_process)]
+            sample["actual_route"] = route
+            sample["actual_tools_called"] = [route]
  
             logfire.info(
                 "✅ Response captured",
@@ -137,15 +133,17 @@ def _query_one(sample: dict, i: int, n: int) -> bool:
                 context_chunks=len(sources),
                 max_output_tokens=MAX_OUTPUT_TOKENS,
             )
-            return bool(sample["actual_response"])
+            return bool(sample["actual_response"].strip())
  
+        except EvaluationRouteError:
+            raise
         except requests.exceptions.ConnectionError:
             logfire.error("❌ Cannot reach FastAPI — is the app running on :8000?")
         except Exception as e:
             logfire.error(f"❌ Query failed: {e}")
  
         sample["actual_response"] = ""
-        sample["actual_contexts"] = sample.get("relevant_contexts", [])
+        sample["actual_contexts"] = []
         sample["actual_tools_called"] = ["unknown"]
         return False
  
@@ -165,6 +163,7 @@ def run_pipeline(golden_dataset: dict, progress_callback=None, resume: bool = Tr
     samples = dataset["rag_samples"]
     guardrails = dataset.get("guardrails_samples", [])
     n = len(samples) + len(guardrails)
+    run_id = uuid4().hex
  
     if not resume:
         clear_pipeline_samples()
@@ -179,18 +178,14 @@ def run_pipeline(golden_dataset: dict, progress_callback=None, resume: bool = Tr
                 progress_callback(i, n, question, "calling")
  
             cached = saved.get(_sid(sample, i))
-            from_cache = bool(
-                cached
-                and cached.get("question") == question
-                and cached.get("actual_response")
-            )
+            from_cache = _can_resume(cached, question)
  
             if from_cache:
                 for field in _SAVED_FIELDS:
                     sample[field] = cached[field]
                 logfire.info("⏭️ Reused saved response", question=question[:80])
             else:
-                ok = _query_one(sample, i, n)
+                ok = _query_one(sample, i, n, run_id)
                 if ok:
                     save_pipeline_sample(
                         _sid(sample, i),
@@ -240,7 +235,7 @@ def load_saved_dataset(golden_dataset: dict) -> tuple[dict, int]:
  
     for i, sample in enumerate(dataset["rag_samples"]):
         cached = saved.get(_sid(sample, i))
-        if cached and cached.get("question") == sample["question"] and cached.get("actual_response"):
+        if _can_resume(cached, sample["question"]):
             for field in _SAVED_FIELDS:
                 sample[field] = cached[field]
             ok += 1

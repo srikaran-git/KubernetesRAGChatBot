@@ -14,6 +14,9 @@ GUARDRAIL_STEP = "intent: guardrails fired"
 def _is_blocked(response: dict) -> bool:
     if not isinstance(response, dict):
         raise ValueError("Expected a /query response object")
+    route = response.get("route")
+    if route in ("guardrails", "retrieve_documents", "direct_answer"):
+        return route == "guardrails"
     if response.get("status") == "Blocked by guardrails.":
         return True
     steps = response.get("thought_process")

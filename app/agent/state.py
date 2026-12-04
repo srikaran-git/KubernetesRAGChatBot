@@ -11,5 +11,6 @@ class AgentState(TypedDict):
     plan: list[str]
     status: str
     final_answer: str
+    route: str
 
 

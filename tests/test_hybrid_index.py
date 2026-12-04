@@ -59,15 +59,15 @@ def test_index_chunks_upserts_both_vectors(mock_sparse, mock_dense):
     client.delete.assert_called_once()
 
 
-@patch("app.services.retrieval.hybrid_index.time.sleep")
-def test_upsert_retries_a_transient_timeout(mock_sleep):
+@patch("app.services.retrieval.hybrid_index.time")
+def test_upsert_retries_a_transient_timeout(mock_time):
     client = MagicMock()
     client.upsert.side_effect = [RuntimeError("The write operation timed out"), None]
 
     upsert_with_retry(client, "test_hybrid", [MagicMock()])
 
     assert client.upsert.call_count == 2
-    mock_sleep.assert_called_once_with(2)
+    mock_time.sleep.assert_called_once_with(2)
 
 
 def test_upsert_does_not_retry_a_permanent_error():
