@@ -1,3 +1,5 @@
+![CI](https://github.com/srikaran-git/KubernetesRAGChatBot/actions/workflows/ci.yml/badge.svg)
+
 # Enterprise Agentic RAG
 
 An enterprise-document assistant for Kubernetes, Intel, and networking content. It ingests local documents, stores hybrid vectors in Qdrant, retrieves and reranks relevant chunks, and answers through a LangGraph workflow.
